@@ -1,31 +1,29 @@
+import { isValidElement } from "react";
 import ReactMarkdown from "react-markdown";
+import { Link } from "react-router";
 import remarkGfm from "remark-gfm";
-import { extractMarkdownHeadings } from "../utils/markdownHeadings.js";
+import CopyableCodeBlock from "./CopyableCodeBlock.jsx";
+import MermaidDiagram from "./MermaidDiagram.jsx";
+import RoleWorkflowDiagram from "./RoleWorkflowDiagram.jsx";
+import { resolveMarkdownLink } from "../utils/markdownLinks.js";
 
-function getHeadingId(node, headingIdsByLine) {
-  const line = node?.position?.start?.line;
-  return line ? headingIdsByLine.get(line) : undefined;
-}
-
-function createMarkdownComponents(headingIdsByLine) {
+function createMarkdownComponents() {
   return {
     h1: ({ children }) => (
       <h1 className="mb-6 text-4xl font-semibold tracking-[-0.03em] text-[#59253e]">
         {children}
       </h1>
     ),
-    h2: ({ children, node }) => (
+    h2: ({ children }) => (
       <h2
-        className="mb-4 mt-12 scroll-mt-28 text-2xl font-semibold tracking-[-0.02em] text-[#59253e] first:mt-0"
-        id={getHeadingId(node, headingIdsByLine)}
+        className="mb-4 mt-12 text-2xl font-semibold tracking-[-0.02em] text-[#59253e] first:mt-0"
       >
         {children}
       </h2>
     ),
-    h3: ({ children, node }) => (
+    h3: ({ children }) => (
       <h3
-        className="mb-3 mt-8 scroll-mt-28 text-xl font-semibold text-[#59253e]"
-        id={getHeadingId(node, headingIdsByLine)}
+        className="mb-3 mt-8 text-xl font-semibold text-[#59253e]"
       >
         {children}
       </h3>
@@ -51,10 +49,21 @@ function createMarkdownComponents(headingIdsByLine) {
     li: ({ children }) => <li className="pl-1">{children}</li>,
     a: ({ href, children }) => {
       const isExternal = /^https?:\/\//i.test(href ?? "");
+      const internalRoute = resolveMarkdownLink(href);
+      const className =
+        "font-medium text-[#59253e] underline decoration-[#97425d] underline-offset-4 transition-colors hover:text-[#743b55]";
+
+      if (internalRoute) {
+        return (
+          <Link className={className} to={internalRoute}>
+            {children}
+          </Link>
+        );
+      }
 
       return (
         <a
-          className="font-medium text-[#59253e] underline decoration-[#97425d] underline-offset-4 transition-colors hover:text-[#743b55]"
+          className={className}
           href={href}
           rel={isExternal ? "noopener noreferrer" : undefined}
           target={isExternal ? "_blank" : undefined}
@@ -84,24 +93,51 @@ function createMarkdownComponents(headingIdsByLine) {
       </th>
     ),
     td: ({ children }) => (
-      <td className="border-b border-[#d5c2c7] px-4 py-3 align-top last:border-b-0">
+      <td className="border-b border-[#d5c2c7] px-4 py-3 align-top">
         {children}
       </td>
     ),
-    tr: ({ children }) => <tr className="even:bg-[#fcf9f4]">{children}</tr>,
-    pre: ({ children }) => (
-      <pre className="my-6 max-w-full overflow-x-auto rounded-[10px] border border-[#d5c2c7] bg-[#f6f3ee] p-4 text-sm leading-6 text-[#1c1c19]">
+    tr: ({ children }) => (
+      <tr className="even:bg-[#fcf9f4] [&:last-child>td]:border-b-0">
         {children}
-      </pre>
+      </tr>
     ),
-    code: ({ className, children, ...props }) => (
-      <code
-        className={`rounded-[4px] bg-[#f6f3ee] px-1.5 py-0.5 text-[0.92em] text-[#59253e] ${className ?? ""}`}
-        {...props}
-      >
-        {children}
-      </code>
-    ),
+    pre: ({ children }) => {
+      if (
+        isValidElement(children) &&
+        (children.type === MermaidDiagram ||
+          children.type === RoleWorkflowDiagram)
+      ) {
+        return children;
+      }
+
+      return <CopyableCodeBlock>{children}</CopyableCodeBlock>;
+    },
+    code: ({ className, children, ...props }) => {
+      const isMermaid = className
+        ?.split(/\s+/)
+        .includes("language-mermaid");
+      const isRoleWorkflow = className
+        ?.split(/\s+/)
+        .includes("language-role-workflow");
+
+      if (isRoleWorkflow) {
+        return <RoleWorkflowDiagram />;
+      }
+
+      if (isMermaid) {
+        return <MermaidDiagram chart={String(children).replace(/\n$/, "")} />;
+      }
+
+      return (
+        <code
+          className={`rounded-[4px] bg-[#f6f3ee] px-1.5 py-0.5 text-[0.92em] text-[#59253e] ${className ?? ""}`}
+          {...props}
+        >
+          {children}
+        </code>
+      );
+    },
     input: ({ checked, type, ...props }) => (
       <input
         {...props}
@@ -116,16 +152,11 @@ function createMarkdownComponents(headingIdsByLine) {
   };
 }
 
-export default function MarkdownRenderer({ content, headings }) {
-  const resolvedHeadings = headings ?? extractMarkdownHeadings(content);
-  const headingIdsByLine = new Map(
-    resolvedHeadings.map((heading) => [heading.line, heading.id]),
-  );
-
+export default function MarkdownRenderer({ content }) {
   return (
     <div className="font-sans [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:text-[#1c1c19] [&_pre_code]:whitespace-pre">
       <ReactMarkdown
-        components={createMarkdownComponents(headingIdsByLine)}
+        components={createMarkdownComponents()}
         remarkPlugins={[remarkGfm]}
         skipHtml
       >

@@ -1,4 +1,4 @@
-import { Link, Route, Routes } from "react-router";
+import { Link, Navigate, Route, Routes } from "react-router";
 import introductionMarkdown from "./content/introduction.md?raw";
 import { docsRegistry } from "./data/docsRegistry.js";
 import { navigationGroups } from "./data/navigation.js";
@@ -37,6 +37,15 @@ function App() {
         <Route
           path="/"
           element={<DocumentationPage content={introductionMarkdown} />}
+        />
+
+        <Route
+          path="/workflows"
+          element={<Navigate replace to="/workflows/school-setup" />}
+        />
+        <Route
+          path="/troubleshooting"
+          element={<Navigate replace to="/testing" />}
         />
 
         {Object.entries(docsRegistry).map(([path, content]) => (

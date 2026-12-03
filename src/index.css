@@ -8,6 +8,33 @@
 
 html {
   scroll-behavior: smooth;
+  scrollbar-color: #b29aa4 #f6f3ee;
+  scrollbar-width: thin;
+}
+
+/* Keep page, sidebar, table, and code scrollbars consistent with the UI. */
+* {
+  scrollbar-color: #b29aa4 #f6f3ee;
+  scrollbar-width: thin;
+}
+
+*::-webkit-scrollbar {
+  height: 10px;
+  width: 10px;
+}
+
+*::-webkit-scrollbar-track {
+  background: #f6f3ee;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: #b29aa4;
+  border: 3px solid #f6f3ee;
+  border-radius: 999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: #8f6675;
 }
 
 /* A reusable, dense paper grain for matte surfaces. */
@@ -20,6 +47,19 @@ html {
 .grain-surface.sticky {
   position: sticky;
   top: 0;
+}
+
+.docs-navbar {
+  position: sticky;
+  top: 0;
+}
+
+@media (min-width: 1024px) {
+  .docs-navbar {
+    left: 0;
+    position: fixed;
+    right: 0;
+  }
 }
 
 @media (min-width: 1024px) {

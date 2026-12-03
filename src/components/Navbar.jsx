@@ -34,7 +34,43 @@ function GitHubIcon() {
   );
 }
 
-export default function Navbar() {
+function MenuIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      className="h-5 w-5"
+      fill="none"
+      viewBox="0 0 24 24"
+    >
+      <path
+        d="M4 7h16M4 12h16M4 17h16"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeWidth="1.8"
+      />
+    </svg>
+  );
+}
+
+function CloseIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      className="h-5 w-5"
+      fill="none"
+      viewBox="0 0 24 24"
+    >
+      <path
+        d="m6 6 12 12M18 6 6 18"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeWidth="1.8"
+      />
+    </svg>
+  );
+}
+
+export default function Navbar({ isMobileSidebarOpen, onMobileMenuToggle }) {
   const searchInputRef = useRef(null);
 
   useEffect(() => {
@@ -62,17 +98,32 @@ export default function Navbar() {
   return (
     <nav
       aria-label="Main navigation"
-      className="grain-surface sticky top-0 z-50 w-full border-b border-[#743b55] bg-[#59253e] text-[#fcf9f4]"
+      className="grain-surface docs-navbar z-50 w-full border-b border-[#743b55] bg-[#59253e] text-[#fcf9f4]"
     >
-      <div className="relative z-10 mx-auto grid min-h-[68px] w-full max-w-[1440px] grid-cols-[1fr_auto] items-center gap-x-4 gap-y-3 px-5 py-3 sm:px-8 lg:grid-cols-[minmax(180px,1fr)_minmax(320px,520px)_minmax(180px,1fr)] lg:gap-8 lg:px-10 lg:py-0">
+      <div className="relative z-10 mx-auto grid min-h-[68px] w-full max-w-[1440px] grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-3 px-5 py-3 sm:px-8 lg:grid-cols-[minmax(180px,1fr)_minmax(320px,520px)_minmax(180px,1fr)] lg:gap-8 lg:px-10 lg:py-0">
+        <button
+          aria-controls="mobile-documentation-sidebar"
+          aria-expanded={isMobileSidebarOpen}
+          aria-label={
+            isMobileSidebarOpen
+              ? "Close documentation navigation"
+              : "Open documentation navigation"
+          }
+          className="inline-flex h-10 w-10 items-center justify-center rounded-[8px] text-[#fcf9f4] transition-colors hover:bg-[#743b55] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffd9e1]/70 lg:hidden"
+          onClick={onMobileMenuToggle}
+          type="button"
+        >
+          {isMobileSidebarOpen ? <CloseIcon /> : <MenuIcon />}
+        </button>
+
         <a
-          className="justify-self-start font-sans text-[1.08rem] font-semibold tracking-[-0.02em] text-[#fcf9f4] transition-colors duration-200 hover:text-[#ffd9e1] focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffd9e1]/45 focus-visible:ring-offset-2 focus-visible:ring-offset-[#59253e]"
+          className="col-start-2 justify-self-start font-sans text-[1.08rem] font-semibold tracking-[-0.02em] text-[#fcf9f4] transition-colors duration-200 hover:text-[#ffd9e1] focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffd9e1]/45 focus-visible:ring-offset-2 focus-visible:ring-offset-[#59253e] lg:col-start-1"
           href="/"
         >
           Anemia Tracker
         </a>
 
-        <div className="col-span-2 row-start-2 w-full lg:col-span-1 lg:col-start-2 lg:row-start-1">
+        <div className="col-span-3 row-start-2 w-full lg:col-span-1 lg:col-start-2 lg:row-start-1">
           <label className="sr-only" htmlFor="documentation-search">
             Search documentation
           </label>
@@ -97,7 +148,7 @@ export default function Navbar() {
 
         <a
           aria-label="Open Anemia Tracker on GitHub in a new tab"
-          className="group inline-flex items-center gap-2 justify-self-end rounded-sm font-sans text-sm font-medium text-[#fcf9f4] transition-colors duration-200 hover:text-[#ffd9e1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffd9e1]/45 focus-visible:ring-offset-2 focus-visible:ring-offset-[#59253e]"
+          className="col-start-3 group inline-flex items-center gap-2 justify-self-end rounded-sm font-sans text-sm font-medium text-[#fcf9f4] transition-colors duration-200 hover:text-[#ffd9e1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffd9e1]/45 focus-visible:ring-offset-2 focus-visible:ring-offset-[#59253e] lg:col-start-3"
           href={githubUrl}
           rel="noopener noreferrer"
           target="_blank"
