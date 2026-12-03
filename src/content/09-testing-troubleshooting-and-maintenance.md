@@ -1,14 +1,6 @@
-# Module 9 — Testing, Troubleshooting, Maintenance and Honest Feature Status
+# Testing, Troubleshooting, Maintenance and Honest Feature Status
 
-> **Project:** Anemia Tracker  
-> **Repository:** [amitt39/anemia-tracker-app](https://github.com/amitt39/anemia-tracker-app)  
-> **Pinned revision:** [`edd63cc61ac5890bb7d9d915ab0a8f8b83783302`](https://github.com/amitt39/anemia-tracker-app/tree/edd63cc61ac5890bb7d9d915ab0a8f8b83783302)  
-> **Reviewed:** 30 November 2026  
-> **Status:** **Source-documented; no complete live or production test performed.**  
-> **Audience:** Maintainers, QA engineers, contributors, students learning full-stack development, and readers evaluating project completeness.  
-> **Related modules:** [01 Authentication](./01-authentication-and-role-selection.md) · [02 School Admin](./02-school-admin-portal.md) · [03 Teacher](./03-teacher-portal.md) · [04 Parent](./04-parent-portal.md) · [05 Workflows](./05-cross-role-end-to-end-workflows.md) · [06 Database](./06-database-and-migrations.md) · [07 API](./07-full-backend-api-reference.md) · [08 Setup/Deployment](./08-architecture-local-setup-and-deployment.md).
-
-This chapter is the project's **testing and operations handbook** *and* its central **feature-status / known-limitations register**. A feature may have a screen, an API endpoint and automated test code yet still not be fully operational, integrated or configured for production. That distinction is especially important because Amit built this as a **learning project**: production SMS payment/provider setup and other commercial infrastructure were not part of the original scope.
+This chapter is the project's **testing and operations handbook** and a maintainer **feature-status evidence reference**. A feature may have a screen, an API endpoint and automated test code yet still not be fully operational, integrated or configured for production. That distinction is especially important because Amit built this as a **learning project**: production SMS payment/provider setup and other commercial infrastructure were not part of the original scope.
 
 ## 1. Evidence standard: what we can honestly say
 
@@ -296,79 +288,79 @@ Use a **new disposable database, synthetic student names, private test phone num
 
 Record HTTP status, sanitized response and resulting DB state. For authorization failures assert **no mutation**, not just a 4xx response.
 
-## 7. Central feature-status and known-limitations register
-
-This section is intentionally candid. It should become a dedicated **“Feature Status & Known Limitations”** page in the documentation website. Its purpose is to explain what a reader can actually do in the app, not to frame an educational project as a finished commercial medical product.
-
-**Legend:** `SOURCE` = verified from pinned repository; `AMIT` = developer-reported local observation; `CONFIG` = integration/configuration required; `VERIFY` = no runtime evidence; `RISK` = source-derived defect/security concern requiring a controlled test.
-
-### 7.1 Authentication, providers and accounts
-
-| ID | Feature | Evidence/status | Public-doc wording and consequence |
-| --- | --- | --- | --- |
-| F-01 | School registration and sign-in | `SOURCE`; `VERIFY` live | Implemented screen and API; fresh-database/hosted sign-in not independently verified in this review |
-| F-02 | School **forgot password** | `SOURCE` recovery pages/handlers and Resend helper; `CONFIG` production email/cookies | **Not absent.** Recovery flow exists in code; successful production reset needs delivery configuration and an actual same-site/cross-site cookie test. Amit's earlier uncertainty remains unverified |
-| F-03 | School authenticated password change | `SOURCE`; `VERIFY` live | Password update and school session invalidation coded; test before making a deployment guarantee |
-| F-04 | Teacher sign-in | `SOURCE`; `VERIFY` live | Credential login supported; teacher accounts provisioned by School Admin |
-| F-05 | Teacher forgotten-password UI | `SOURCE` script only | No self-service teacher reset page found; maintainer-only CLI utility supports a deliberate local reset, not production UI recovery |
-| F-06 | Parent phone OTP in local development | `AMIT`; `SOURCE` mock/dev OTP flow | **Developer reports local OTP login works.** Existing automated tests mock provider calls; independent device observation was not performed here |
-| F-07 | Production parent OTP SMS | `AMIT` says not paid/configured; `SOURCE` Twilio integration; `CONFIG` | **Live SMS is not currently established as operational.** Requires legitimate Twilio credentials, sender/service configuration, account/provider readiness and real delivery testing. A paid plan may depend on provider arrangement—do not imply every plan mandates a fixed fee |
-| F-08 | Dev OTP visible in API response | `SOURCE` guarded non-production flag | Development testing aid only; must not be enabled or described as production login |
-| F-09 | SMS/email resilience | `SOURCE`; `VERIFY` hosted | In-memory OTP throttling/history is process-local; no demonstrated durable queue, multi-instance OTP store or provider-status dashboard |
-
-### 7.2 School Admin and Teacher screens
-
-| ID | Feature | Evidence/status | Public-doc wording and consequence |
-| --- | --- | --- | --- |
-| F-10 | School reports on-screen | `SOURCE`; `VERIFY` values on live fixtures | Report page computes/displays summary metrics; reconcile with synthetic records before quoting figures |
-| F-11 | **“Download Compliance Report (CSV/PDF)”** dashboard button | `SOURCE` confirmed misleading label | Button navigates to `/school/reports`; **does not create or download a CSV/PDF**. Export functionality **not implemented** in this revision |
-| F-12 | “District sync stats” shortcut/text | `SOURCE` | Points to school reports; no district-system synchronization integration found. Document as navigation text, not real sync |
-| F-13 | Teacher marks a dose as taken | `SOURCE` intentionally rejected | `POST /teacher/tablet-doses/:dose_id/take` returns **409** rather than recording. Backend schema's `reported_by` is parent-only; teacher is read-only for dose reporting |
-| F-14 | Teacher course creation and weekly doses | `SOURCE` two independent HTTP writes; `RISK` | Course create and generated-dose save can partially succeed. No in-app recovery action for a course that exists without its dose schedule |
-| F-15 | Student delete control | `SOURCE` API exists, admin UI not found | Delete endpoint is available to authenticated school role; no delete-student button in reviewed School Admin screens |
-| F-16 | HB “automatic diagnosis” | `SOURCE` manual flag logic | Anemia/follow-up flag is entered/stored according to app rules; do **not** promise clinical classification, medical advice or treatment decisions |
-| F-17 | Hb and schedule data constraints | `SOURCE`; `RISK` | Input validation, one-decimal storage/representation and date handling have caveats; verify on actual fixture data and devices |
-| F-18 | Push notifications/reminders | `SOURCE` partial/device-token-related scaffolding only | Do not claim operational remote push reminders, scheduled jobs or notification delivery without an implemented, verified sender/scheduler |
-
-### 7.3 Parent invitations, permissions and doses
-
-| ID | Feature | Evidence/status | Public-doc wording and consequence |
-| --- | --- | --- | --- |
-| F-19 | Parent association via student enrollment | `SOURCE`; `VERIFY` live | One enrollment path creates auto-verified associations; distinguish clearly from multi-step invitation/confirmation flow |
-| F-20 | School invites parent | `SOURCE` | School invitation exists; the UI can invite/revoke and confirm already-existing child links |
-| F-21 | School starts a pending parent–child link | `SOURCE` API present; admin UI initiation absent | Full invite-to-child workflow cannot be completed through the reviewed School Admin UI alone; use an authorized API operation in technical demos or implement the missing action |
-| F-22 | Parent **Decline** child-link button | `SOURCE` result mismatch | UI may report a decline, but backend sets/retains `pending`; do not describe it as a completed rejection transition |
-| F-23 | Parent declines school invite, then school re-invites | `SOURCE` reinvite transition limitation | Existing `declined` association is not reset to `pending` by invite conflict handler; no complete in-app recovery path established |
-| F-24 | Revoked parent's write access to dose | `RISK` | Dose-taking update checks verified child link/phone, but not active `school_parents` membership in the update query. **Potential continued dose-write access after revoke; high-priority security test/fix** |
-| F-25 | Shared read endpoints for courses/doses | `RISK` | Some teacher and parent shared-read handlers omit an assignment or active-school-account check; verify negative access cases before calling privacy enforcement complete |
-| F-26 | Parent records a dose early | `SOURCE` | Eligible scheduled dose can be marked `taken` even when its scheduled date is in the future; no date restriction in write handler |
-| F-27 | “Missed” dose | `SOURCE` derived | Overdue+still-`scheduled` may display as missed, but `missed` is not necessarily a persisted terminal dose state; distinguish display from DB status |
-
-### 7.4 Deployment and availability
-
-| ID | Feature | Evidence/status | Public-doc wording and consequence |
-| --- | --- | --- | --- |
-| F-28 | Render deployment | `SOURCE` blueprint | `render.yaml` provisions the **API** service, not the entire backend+database+Expo frontend as an automatically hosted system |
-| F-29 | Static Expo web hosting | `RISK` / `VERIFY` actual build | `web.output=static` with five `[id]` routes lacking static-param generation; direct deep links or export may fail until routing/hosting is reconciled |
-| F-30 | Native production release | `SOURCE`; `VERIFY` | No complete `eas.json`/native identifiers in reviewed setup; do not claim an installable release has been published |
-| F-31 | Production password reset cookies | `RISK` / `VERIFY` | Browser origin/domain and `SameSite=Strict` policy may block cross-site token/cookie exchange; verify exact hosted origins |
-| F-32 | Live monitoring, recovery, backups | `SOURCE` minimal ops support; `VERIFY` hosting | Health/readiness and console logging exist; no verified backup/restore, alerting, observability or incident-response service deployment |
-
-### 7.5 Status language for the future docs website
-
-Use consistent badges alongside the relevant screenshots and workflows:
-
-| Badge | Use | Example |
-| --- | --- | --- |
-| **Implemented — source reviewed** | Actual handlers/UI shown in committed code | “Teacher can submit an Hb test” |
-| **Local — developer reported** | Amit tested it, without independent confirmation | “Parent OTP login worked locally for Amit” |
-| **Requires setup** | Provider, hosting, env, domain, paid service, etc. | “Real SMS delivery needs provider configuration” |
-| **Known limitation** | Definitive missing/blocked or mismatched behavior | “CSV/PDF export button does not download a file” |
-| **Needs verification** | Code exists, behavior untested in realistic environment | “Production forgot-password email/cookie flow” |
-| **Security review item** | Source suggests access/authorization flaw; isolated test needed | “Revoked parent dose write may remain accessible” |
-
-Keep the **code-implemented versus deployed/verified** distinction in every role's page. Do not publish an “all features work” banner based solely on screens or green helper tests.
-
+## 7. Known Limitations
+>
+> This section preserves source evidence behind the concise limitation notes placed beneath affected features in the User Guide and Technical Documentation pages. It is a maintainer reference, not a separate public Known Limitations page. Its purpose is to explain what a reader can actually do in the app, not to frame an educational project as a finished commercial medical product.
+>
+> **Legend:** `SOURCE` = verified from pinned repository; `AMIT` = developer-reported local observation; `CONFIG` = integration/configuration required; `VERIFY` = no runtime evidence; `RISK` = source-derived defect/security concern requiring a controlled test.
+>
+> ### 7.1 Authentication, providers and accounts
+>
+> | ID | Feature | Evidence/status | Public-doc wording and consequence |
+> | --- | --- | --- | --- |
+> | F-01 | School registration and sign-in | `SOURCE`; `VERIFY` live | Implemented screen and API; fresh-database/hosted sign-in not independently verified in this review |
+> | F-02 | School **forgot password** | `SOURCE` recovery pages/handlers and Resend helper; `CONFIG` production email/cookies | **Not absent.** Recovery flow exists in code; successful production reset needs delivery configuration and an actual same-site/cross-site cookie test. Amit's earlier uncertainty remains unverified |
+> | F-03 | School authenticated password change | `SOURCE`; `VERIFY` live | Password update and school session invalidation coded; test before making a deployment guarantee |
+> | F-04 | Teacher sign-in | `SOURCE`; `VERIFY` live | Credential login supported; teacher accounts provisioned by School Admin |
+> | F-05 | Teacher forgotten-password UI | `SOURCE` script only | No self-service teacher reset page found; maintainer-only CLI utility supports a deliberate local reset, not production UI recovery |
+> | F-06 | Parent phone OTP in local development | `AMIT`; `SOURCE` mock/dev OTP flow | **Developer reports local OTP login works.** Existing automated tests mock provider calls; independent device observation was not performed here |
+> | F-07 | Production parent OTP SMS | `AMIT` says not paid/configured; `SOURCE` Twilio integration; `CONFIG` | **Live SMS is not currently established as operational.** Requires legitimate Twilio credentials, sender/service configuration, account/provider readiness and real delivery testing. A paid plan may depend on provider arrangement—do not imply every plan mandates a fixed fee |
+> | F-08 | Dev OTP visible in API response | `SOURCE` guarded non-production flag | Development testing aid only; must not be enabled or described as production login |
+> | F-09 | SMS/email resilience | `SOURCE`; `VERIFY` hosted | In-memory OTP throttling/history is process-local; no demonstrated durable queue, multi-instance OTP store or provider-status dashboard |
+>
+> ### 7.2 School Admin and Teacher screens
+>
+> | ID | Feature | Evidence/status | Public-doc wording and consequence |
+> | --- | --- | --- | --- |
+> | F-10 | School reports on-screen | `SOURCE`; `VERIFY` values on live fixtures | Report page computes/displays summary metrics; reconcile with synthetic records before quoting figures |
+> | F-11 | **“Download Compliance Report (CSV/PDF)”** dashboard button | `SOURCE` confirmed misleading label | Button navigates to `/school/reports`; **does not create or download a CSV/PDF**. Export functionality **not implemented** in this revision |
+> | F-12 | “District sync stats” shortcut/text | `SOURCE` | Points to school reports; no district-system synchronization integration found. Document as navigation text, not real sync |
+> | F-13 | Teacher marks a dose as taken | `SOURCE` intentionally rejected | `POST /teacher/tablet-doses/:dose_id/take` returns **409** rather than recording. Backend schema's `reported_by` is parent-only; teacher is read-only for dose reporting |
+> | F-14 | Teacher course creation and weekly doses | `SOURCE` two independent HTTP writes; `RISK` | Course create and generated-dose save can partially succeed. No in-app recovery action for a course that exists without its dose schedule |
+> | F-15 | Student delete control | `SOURCE` API exists, admin UI not found | Delete endpoint is available to authenticated school role; no delete-student button in reviewed School Admin screens |
+> | F-16 | HB “automatic diagnosis” | `SOURCE` manual flag logic | Anemia/follow-up flag is entered/stored according to app rules; do **not** promise clinical classification, medical advice or treatment decisions |
+> | F-17 | Hb and schedule data constraints | `SOURCE`; `RISK` | Input validation, one-decimal storage/representation and date handling have caveats; verify on actual fixture data and devices |
+> | F-18 | Push notifications/reminders | `SOURCE` partial/device-token-related scaffolding only | Do not claim operational remote push reminders, scheduled jobs or notification delivery without an implemented, verified sender/scheduler |
+>
+> ### 7.3 Parent invitations, permissions and doses
+>
+> | ID | Feature | Evidence/status | Public-doc wording and consequence |
+> | --- | --- | --- | --- |
+> | F-19 | Parent association via student enrollment | `SOURCE`; `VERIFY` live | One enrollment path creates auto-verified associations; distinguish clearly from multi-step invitation/confirmation flow |
+> | F-20 | School invites parent | `SOURCE` | School invitation exists; the UI can invite/revoke and confirm already-existing child links |
+> | F-21 | School starts a pending parent–child link | `SOURCE` API present; admin UI initiation absent | Full invite-to-child workflow cannot be completed through the reviewed School Admin UI alone; use an authorized API operation in technical demos or implement the missing action |
+> | F-22 | Parent **Decline** child-link button | `SOURCE` result mismatch | UI may report a decline, but backend sets/retains `pending`; do not describe it as a completed rejection transition |
+> | F-23 | Parent declines school invite, then school re-invites | `SOURCE` reinvite transition limitation | Existing `declined` association is not reset to `pending` by invite conflict handler; no complete in-app recovery path established |
+> | F-24 | Revoked parent's write access to dose | `RISK` | Dose-taking update checks verified child link/phone, but not active `school_parents` membership in the update query. **Potential continued dose-write access after revoke; high-priority security test/fix** |
+> | F-25 | Shared read endpoints for courses/doses | `RISK` | Some teacher and parent shared-read handlers omit an assignment or active-school-account check; verify negative access cases before calling privacy enforcement complete |
+> | F-26 | Parent records a dose early | `SOURCE` | Eligible scheduled dose can be marked `taken` even when its scheduled date is in the future; no date restriction in write handler |
+> | F-27 | “Missed” dose | `SOURCE` derived | Overdue+still-`scheduled` may display as missed, but `missed` is not necessarily a persisted terminal dose state; distinguish display from DB status |
+>
+> ### 7.4 Deployment and availability
+>
+> | ID | Feature | Evidence/status | Public-doc wording and consequence |
+> | --- | --- | --- | --- |
+> | F-28 | Render deployment | `SOURCE` blueprint | `render.yaml` provisions the **API** service, not the entire backend+database+Expo frontend as an automatically hosted system |
+> | F-29 | Static Expo web hosting | `RISK` / `VERIFY` actual build | `web.output=static` with five `[id]` routes lacking static-param generation; direct deep links or export may fail until routing/hosting is reconciled |
+> | F-30 | Native production release | `SOURCE`; `VERIFY` | No complete `eas.json`/native identifiers in reviewed setup; do not claim an installable release has been published |
+> | F-31 | Production password reset cookies | `RISK` / `VERIFY` | Browser origin/domain and `SameSite=Strict` policy may block cross-site token/cookie exchange; verify exact hosted origins |
+> | F-32 | Live monitoring, recovery, backups | `SOURCE` minimal ops support; `VERIFY` hosting | Health/readiness and console logging exist; no verified backup/restore, alerting, observability or incident-response service deployment |
+>
+> ### 7.5 Status language for the future docs website
+>
+> Use consistent badges alongside the relevant screenshots and workflows:
+>
+> | Badge | Use | Example |
+> | --- | --- | --- |
+> | **Implemented — source reviewed** | Actual handlers/UI shown in committed code | “Teacher can submit an Hb test” |
+> | **Local — developer reported** | Amit tested it, without independent confirmation | “Parent OTP login worked locally for Amit” |
+> | **Requires setup** | Provider, hosting, env, domain, paid service, etc. | “Real SMS delivery needs provider configuration” |
+> | **Known limitation** | Definitive missing/blocked or mismatched behavior | “CSV/PDF export button does not download a file” |
+> | **Needs verification** | Code exists, behavior untested in realistic environment | “Production forgot-password email/cookie flow” |
+> | **Security review item** | Source suggests access/authorization flaw; isolated test needed | “Revoked parent dose write may remain accessible” |
+>
+> Keep the **code-implemented versus deployed/verified** distinction in every role's page. Do not publish an “all features work” banner based solely on screens or green helper tests.
+>
 ## 8. Prioritized issues and follow-up register
 
 These are **investigation/fix priorities**, not evidence that live vulnerabilities were exploited. They consolidate Modules 01–08 findings under one QA tracking convention.
@@ -396,7 +388,7 @@ These are **investigation/fix priorities**, not evidence that live vulnerabiliti
 | M9-19 | Medium | Missing comprehensive backup/restore and alerting proof | Documented tested restore, useful logs, alert recipients and ownership |
 | M9-20 | Low | Some test names/acceptance assertions misleading | Update test name expecting 401; tighten duplicate conflict assertion |
 
-**For public documentation:** List confirmed product limitations (F-IDs) clearly. Put sensitive authorization details in a **maintainer/security-review appendix** or issue tracker until fixed. Do not distribute real student data, credentials or an exploit walkthrough.
+**For public documentation:** Place confirmed product limitations directly beneath the affected feature. Put sensitive authorization details in a **maintainer/security-review appendix** or issue tracker until fixed. Do not distribute real student data, credentials or an exploit walkthrough.
 
 ## 9. Troubleshooting by symptom
 
@@ -703,7 +695,7 @@ Do **not** build the docs website as part of this module. Amit has already creat
 | `/deployment` | Module 08, §10 here | Setup, environment variables, web/mobile limits, provider readiness |
 | `/testing` | §§1–6, 14–15 here | Named tests, how to run safely, QA matrix, skipped-case warnings |
 | `/troubleshooting` | §§9–12 here | Symptom-based help and operations/safety runbook |
-| `/known-limitations` | §§7–8 here | Central feature table with **source / local / config / unverified** badges |
+| Distributed limitation notes | §§7–8 here | Concise notes beneath the affected User Guide or Technical Documentation feature; no standalone limitations page |
 
 Use small reusable React pieces—`StatusBadge`, `FeatureStatusTable`, `CodeExample`, `RoleStep`, `TroubleshootingCard`, `SectionNavigation`—to practice props, component composition and conditional rendering. A screenshot should appear **only after a local/device check**, labeled with source revision and synthetic data. Separate:
 
@@ -750,7 +742,7 @@ Paths are relative to repository root unless otherwise indicated. Every test mod
 | `anemia-tracker/app/school/forgot-password.jsx`, `reset-password.jsx` | Full earlier and rechecked | School recovery UI exists and depends on backend/email/cookies |
 | `anemia-tracker/app/parent/dashboard.jsx`, `anemia-tracker/app/teacher/...` | Relevant action paths, plus Modules 03–05 | Child decline, role dose actions, scheduling and read flows |
 | `anemia-tracker/app/...`, `app.json`, `render.yaml` | Setup/source evidence in Module 08 | Hosted API vs Expo web/native and dynamic-route caveats |
-| `anemia-documentation/01-...` through `08-...` | Prior module findings consolidated | Authentication, roles, workflows, DB, API, architecture known limitations |
+| `anemia-documentation/01-...` through `08-...` | Prior module findings consolidated | Authentication, roles, workflows, DB, API, and architecture limitations |
 
 **Observed non-behavioral checks:** The Module 08 backend `npm run check` syntax task passed on the pinned revision. This module additionally syntax-parsed nine JS test/maintenance files **without running their main functions, DB queries or external service calls**. No `npm test`, frontend lint, TypeScript compilation, Expo web export, actual SMS/email, live database, app walkthrough or cloud deployment was executed as part of this source-based chapter.
 

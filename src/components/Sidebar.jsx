@@ -1,8 +1,6 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { NavLink, useLocation } from "react-router";
 import { navigationGroups } from "../data/navigation.js";
-
-const SIDEBAR_GROUP_STORAGE_KEY = "anemia-tracker-sidebar-group";
 
 function ChevronIcon({ isOpen }) {
   return (
@@ -23,10 +21,6 @@ function ChevronIcon({ isOpen }) {
   );
 }
 
-function getGroupId(title) {
-  return `sidebar-group-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
-}
-
 function getItemId(path) {
   return `sidebar-item-${path.replace(/[^a-z0-9]+/gi, "-")}`;
 }
@@ -36,12 +30,6 @@ function itemMatchesPath(item, pathname) {
     item.path === pathname ||
     item.children?.some((child) => itemMatchesPath(child, pathname))
   );
-}
-
-function getGroupForPath(pathname) {
-  return navigationGroups.find((group) =>
-    group.items.some((item) => itemMatchesPath(item, pathname)),
-  )?.title;
 }
 
 function getInitialOpenItems(pathname) {
@@ -56,40 +44,31 @@ function getInitialOpenItems(pathname) {
   }, {});
 }
 
-function getStoredGroup() {
-  if (typeof window === "undefined") {
-    return null;
-  }
-
-  try {
-    const storedGroup = window.localStorage.getItem(
-      SIDEBAR_GROUP_STORAGE_KEY,
-    );
-
-    return navigationGroups.some((group) => group.title === storedGroup)
-      ? storedGroup
-      : null;
-  } catch {
-    return null;
-  }
-}
-
-function SidebarItem({ item, onNavigate, openItems, setOpenItems }) {
+function SidebarItem({
+  item,
+  onNavigate,
+  openItems,
+  pathname,
+  setOpenItems,
+}) {
   const hasChildren = Boolean(item.children?.length);
   const isOpen = hasChildren && openItems[item.path];
+  const isActive = item.path === pathname;
   const itemListId = getItemId(item.path);
 
   return (
     <li>
-      <div className="flex items-stretch">
+      <div
+        className={`group flex items-stretch rounded-[8px] transition-colors duration-200 ${isActive ? "bg-[#ffd9e1]" : "hover:bg-[#f6f3ee]"}`}
+      >
         <NavLink
           end={item.path === "/" || hasChildren}
           onClick={onNavigate}
           to={item.path}
           className={({ isActive }) =>
             isActive
-              ? "relative flex min-h-10 min-w-0 flex-1 items-center rounded-[8px] bg-[#ffd9e1] px-3 pl-4 text-sm font-semibold text-[#59253e] before:absolute before:left-0 before:top-2.5 before:h-5 before:w-[3px] before:rounded-r-[2px] before:bg-[#59253e]"
-              : "flex min-h-10 min-w-0 flex-1 items-center rounded-[8px] px-3 text-sm text-[#514348] transition-colors duration-200 hover:bg-[#f6f3ee] hover:text-[#59253e]"
+              ? "relative flex min-h-11 min-w-0 flex-1 items-center rounded-l-[8px] px-3 py-2 pl-4 text-[0.95rem] font-semibold leading-6 text-[#59253e] before:absolute before:left-0 before:top-2.5 before:h-5 before:w-[3px] before:rounded-r-[2px] before:bg-[#59253e]"
+              : "flex min-h-11 min-w-0 flex-1 items-center rounded-[8px] px-3 py-2 text-[0.95rem] font-medium leading-6 text-[#514348] transition-colors duration-200 hover:text-[#59253e]"
           }
         >
           {item.label}
@@ -100,7 +79,7 @@ function SidebarItem({ item, onNavigate, openItems, setOpenItems }) {
             aria-controls={itemListId}
             aria-expanded={isOpen}
             aria-label={`${isOpen ? "Collapse" : "Expand"} ${item.label}`}
-            className="inline-flex min-h-10 w-9 shrink-0 items-center justify-center rounded-[8px] text-[#59253e] transition-colors hover:bg-[#f6f3ee] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#97425d] focus-visible:ring-offset-2 focus-visible:ring-offset-[#fcf9f4]"
+            className="inline-flex min-h-10 w-9 shrink-0 items-center justify-center rounded-r-[8px] text-[#59253e] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#97425d] focus-visible:ring-offset-2 focus-visible:ring-offset-[#fcf9f4]"
             onClick={() =>
               setOpenItems((currentItems) => ({
                 ...currentItems,
@@ -125,6 +104,7 @@ function SidebarItem({ item, onNavigate, openItems, setOpenItems }) {
               key={child.path}
               onNavigate={onNavigate}
               openItems={openItems}
+              pathname={pathname}
               setOpenItems={setOpenItems}
             />
           ))}
@@ -136,65 +116,41 @@ function SidebarItem({ item, onNavigate, openItems, setOpenItems }) {
 
 export default function Sidebar({ onNavigate }) {
   const location = useLocation();
-  const activeGroup = getGroupForPath(location.pathname);
-  const [openGroup, setOpenGroup] = useState(
-    () => activeGroup ?? getStoredGroup(),
-  );
   const [openItems, setOpenItems] = useState(() =>
     getInitialOpenItems(location.pathname),
   );
-
-  useEffect(() => {
-    try {
-      if (openGroup) {
-        window.localStorage.setItem(SIDEBAR_GROUP_STORAGE_KEY, openGroup);
-      } else {
-        window.localStorage.removeItem(SIDEBAR_GROUP_STORAGE_KEY);
-      }
-    } catch {
-      // Local storage can be unavailable in private browsing contexts.
-    }
-  }, [openGroup]);
 
   return (
     <nav
       aria-label="Documentation navigation"
       className="scrollbar-styled relative z-10 h-full overflow-y-auto px-5 py-7"
     >
-      <div className="space-y-5">
-        {navigationGroups.map((group) => (
-          <section key={group.title}>
-            <button
-              aria-controls={getGroupId(group.title)}
-              aria-expanded={openGroup === group.title}
-              className="flex w-full items-center justify-between rounded-[8px] px-3 py-1 text-left text-xs font-semibold uppercase tracking-[0.14em] text-[#514348]/75 transition-colors duration-200 hover:bg-[#f6f3ee] hover:text-[#59253e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#97425d] focus-visible:ring-offset-2 focus-visible:ring-offset-[#fcf9f4]"
-              onClick={() =>
-                setOpenGroup((currentGroup) =>
-                  currentGroup === group.title ? null : group.title,
-                )
-              }
-              type="button"
-            >
-              <span>{group.title}</span>
-              <ChevronIcon isOpen={openGroup === group.title} />
-            </button>
+      <div className="space-y-6">
+        {navigationGroups.map((group, index) => (
+          <section
+            className={
+              index === 0
+                ? ""
+                : "mt-6 border-t border-[#d5c2c7]/70 pt-6"
+            }
+            key={group.title}
+          >
+            <h2 className="mb-4 px-3 text-[0.7rem] font-bold uppercase tracking-[0.18em] text-[#514348]/60">
+              {group.title}
+            </h2>
 
-            {openGroup === group.title ? (
-              <ul
-                className="mt-3 space-y-1"
-                id={getGroupId(group.title)}
-              >
-                {group.items.map((item) => (
-                  <SidebarItem
-                    item={item}
-                    key={item.path}
-                    onNavigate={onNavigate}
-                    openItems={openItems}
-                    setOpenItems={setOpenItems}
-                  />
-                ))}
-              </ul>
-            ) : null}
+            <ul className="space-y-1">
+              {group.items.map((item) => (
+                <SidebarItem
+                  item={item}
+                  key={item.path}
+                  onNavigate={onNavigate}
+                  openItems={openItems}
+                  pathname={location.pathname}
+                  setOpenItems={setOpenItems}
+                />
+              ))}
+            </ul>
           </section>
         ))}
       </div>

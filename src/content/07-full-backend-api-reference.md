@@ -1,13 +1,4 @@
-# Module 7 — Complete Backend and API Reference
-
-> **Project:** Anemia Tracker  
-> **Repository:** [amitt39/anemia-tracker-app](https://github.com/amitt39/anemia-tracker-app)  
-> **Pinned revision:** [`edd63cc61ac5890bb7d9d915ab0a8f8b83783302`](https://github.com/amitt39/anemia-tracker-app/tree/edd63cc61ac5890bb7d9d915ab0a8f8b83783302)  
-> **Reviewed:** 30 November 2026  
-> **Status:** Source-documented, **not** claimed live-integrated or production-certified.  
-> **Primary source:** [`anemia-tracker-api/index.js`](https://github.com/amitt39/anemia-tracker-app/blob/edd63cc61ac5890bb7d9d915ab0a8f8b83783302/anemia-tracker-api/index.js) (all route declarations and handlers checked).  
-> **Audience:** Full-stack developers, API integrators, maintainers, testers, project evaluators.  
-> **Previous chapters:** [01 Authentication](./01-authentication-and-role-selection.md) · [02 School Admin](./02-school-admin-portal.md) · [03 Teacher](./03-teacher-portal.md) · [04 Parent](./04-parent-portal.md) · [05 End-to-End Workflows](./05-cross-role-end-to-end-workflows.md) · [06 Database](./06-database-and-migrations.md).
+# Complete Backend and API Reference
 
 ## 1. Purpose, exact inventory, and source boundary
 
@@ -520,32 +511,32 @@ These numbers are invented to demonstrate nesting; the example adherence rate is
 
 The school dashboard's distinct-student screening count is derived from another read (`/hb-tests`) on the frontend, **not** returned as `screened_students` by `/school/reports`.
 
-## 7. Confirmed source findings, gaps and non-goals
-
-These are **source review observations**, not claims of exploitation or tested runtime incidents. Fixes require separate authorization; no application files were changed for this chapter.
-
-| ID | Finding | Source evidence and consequence | Documentation/product implication |
-| --- | --- | --- | --- |
-| API-01 | **Shared course read is broader for teacher** | `GET /tablet-courses/:course_id` verifies school ownership and teacher active status, but not `c.teacher_id=teacher_id` (around 2669–2732) | Same-school unassigned teacher may read another class's course by ID; do not claim teacher-wide assignment isolation |
-| API-02 | **Shared course-dose read is broader for teacher** | `GET /tablet-courses/:course_id/tablet-doses` uses school ID, not teacher's current class assignment (around 2887–2947) | Same-school cross-class dose visibility needs a regression test/fix |
-| API-03 | **Shared student-dose read lacks assignment/activity checks** | `GET /students/:student_id/tablet-doses` teacher branch validates teacher exists in school and student belongs to school; it does **not** filter current class assignment or `is_active` (around 2948–3049) | Inactive teacher with otherwise-valid 7-day JWT may still read school students' dose data on this one endpoint |
-| API-04 | **Shared parent dose read skips account activity** | Same shared endpoint's parent branch uses `authMiddleware`, verifies child link/phone and active school association, but does **not** check `parents.status='active'` (around 2948–3049) | An inactive parent with unexpired token and otherwise-valid link may still read doses; dedicated parent routes use `requireParentAuth` |
-| API-05 | **Parent dose write ignores school revocation** | `PATCH /tablet-doses/:dose_id` requires active parent and verified child link/phone, but joins neither classrooms nor `school_parents` (around 3050–3111) | Parent whose association is revoked may retain dose-writing capability while losing normal child views |
-| API-06 | **Teacher dose action intentionally disabled** | `POST /teacher/tablet-doses/:dose_id/take` ends in 409 without mutation; `tablet_doses.reported_by` FK targets parents (around 986–1017) | Document as unavailable, not as successful teacher reporting |
-| API-07 | **Enrollment response conflicts with persisted link** | `POST /students` saves child link `verified` and active school membership, but emits `parent_contact.status='pending'` (around 1469–1584) | UI/test assertions must distinguish response label from persisted authorization |
-| API-08 | **Invitation transaction is not pinned** | `POST /school/parents/invitations` runs `pool.query('BEGIN')`, multiple `pool.query(...)`, `pool.query('COMMIT')` (around 2027–2048) | `pg` pool may dispatch queries to different connections; atomicity is not guaranteed; refactor before relying on transaction safety |
-| API-09 | **Declined invitation cannot simply be re-invited** | Invitation upsert resets only `revoked`, not `declined` (around 2034–2042) | Requires explicit retry/reopen policy and UI guidance |
-| API-10 | **`accepted:false` does not truly decline a child link** | Child-link parent PATCH preserves `pending` and clears acceptance timestamp (around 2249–2258) | Pending card may keep reappearing; lack of distinct declined/rejected link status |
-| API-11 | **Create course and doses is not atomic** | Two HTTP endpoints, separate writes and transactions (2451–2886) | Need recovery path for a course created without schedule, and safe retry reconciliation |
-| API-12 | **Dose timing/report attribution limitations** | Parent PATCH allows future dates, only marks taken, records `taken_at=now`, `reported_by=parent_id` (3050–3111) | Not proof of actual ingestion time; no skip/correction mechanism |
-| API-13 | **Legacy parent create lacks authorization association** | `POST /parents` creates globally, with no `school_parents` row and weak phone validation (2085–2118) | Avoid presenting it as full parent onboarding; standardize validation |
-| API-14 | **Rate limits and parent OTP store are in process memory** | `createRateLimiter` and `parentOtpStore` Maps in `index.js`; cooldown Map in `otp.js` | Restart loses parent challenges/limits; multiple API instances do not share state; reverse-proxy IP handling needs review |
-| API-15 | **Teacher account password contract inconsistent** | `POST /teachers` accepts nonempty password, unlike school 8+ requirement; no edit-password route in `PATCH /teachers/:id` | Frontend restrictions are not a backend invariant; document realistic password-management limitations |
-| API-16 | **No API pagination or formal machine-readable schema** | All 69 handlers in `index.js` without cursor/offset/query pagination or OpenAPI file | Large school lists and reporting queries can become expensive; contract must be maintained manually |
-| API-17 | **Server-side timing may differ from user device** | Report SQL uses `CURRENT_DATE`, frontend uses local date comparisons in some views | Boundary-day `missed`/`upcoming` counts need multi-timezone verification |
-
-Additional caveat: an active teacher's class assignment can change while old Hb records retain `recorded_by`; the teacher's current record-browser lists are filtered by **current class assignment**, not solely by which historical tests they authored. All school/teacher/parent data in screenshots or examples should be synthetic, especially phone numbers and health information.
-
+## 7. Known Limitations
+>
+> These are **source review observations**, not claims of exploitation or tested runtime incidents. Fixes require separate authorization; no application files were changed for this chapter.
+>
+> | ID | Finding | Source evidence and consequence | Documentation/product implication |
+> | --- | --- | --- | --- |
+> | API-01 | **Shared course read is broader for teacher** | `GET /tablet-courses/:course_id` verifies school ownership and teacher active status, but not `c.teacher_id=teacher_id` (around 2669–2732) | Same-school unassigned teacher may read another class's course by ID; do not claim teacher-wide assignment isolation |
+> | API-02 | **Shared course-dose read is broader for teacher** | `GET /tablet-courses/:course_id/tablet-doses` uses school ID, not teacher's current class assignment (around 2887–2947) | Same-school cross-class dose visibility needs a regression test/fix |
+> | API-03 | **Shared student-dose read lacks assignment/activity checks** | `GET /students/:student_id/tablet-doses` teacher branch validates teacher exists in school and student belongs to school; it does **not** filter current class assignment or `is_active` (around 2948–3049) | Inactive teacher with otherwise-valid 7-day JWT may still read school students' dose data on this one endpoint |
+> | API-04 | **Shared parent dose read skips account activity** | Same shared endpoint's parent branch uses `authMiddleware`, verifies child link/phone and active school association, but does **not** check `parents.status='active'` (around 2948–3049) | An inactive parent with unexpired token and otherwise-valid link may still read doses; dedicated parent routes use `requireParentAuth` |
+> | API-05 | **Parent dose write ignores school revocation** | `PATCH /tablet-doses/:dose_id` requires active parent and verified child link/phone, but joins neither classrooms nor `school_parents` (around 3050–3111) | Parent whose association is revoked may retain dose-writing capability while losing normal child views |
+> | API-06 | **Teacher dose action intentionally disabled** | `POST /teacher/tablet-doses/:dose_id/take` ends in 409 without mutation; `tablet_doses.reported_by` FK targets parents (around 986–1017) | Document as unavailable, not as successful teacher reporting |
+> | API-07 | **Enrollment response conflicts with persisted link** | `POST /students` saves child link `verified` and active school membership, but emits `parent_contact.status='pending'` (around 1469–1584) | UI/test assertions must distinguish response label from persisted authorization |
+> | API-08 | **Invitation transaction is not pinned** | `POST /school/parents/invitations` runs `pool.query('BEGIN')`, multiple `pool.query(...)`, `pool.query('COMMIT')` (around 2027–2048) | `pg` pool may dispatch queries to different connections; atomicity is not guaranteed; refactor before relying on transaction safety |
+> | API-09 | **Declined invitation cannot simply be re-invited** | Invitation upsert resets only `revoked`, not `declined` (around 2034–2042) | Requires explicit retry/reopen policy and UI guidance |
+> | API-10 | **`accepted:false` does not truly decline a child link** | Child-link parent PATCH preserves `pending` and clears acceptance timestamp (around 2249–2258) | Pending card may keep reappearing; lack of distinct declined/rejected link status |
+> | API-11 | **Create course and doses is not atomic** | Two HTTP endpoints, separate writes and transactions (2451–2886) | Need recovery path for a course created without schedule, and safe retry reconciliation |
+> | API-12 | **Dose timing/report attribution limitations** | Parent PATCH allows future dates, only marks taken, records `taken_at=now`, `reported_by=parent_id` (3050–3111) | Not proof of actual ingestion time; no skip/correction mechanism |
+> | API-13 | **Legacy parent create lacks authorization association** | `POST /parents` creates globally, with no `school_parents` row and weak phone validation (2085–2118) | Avoid presenting it as full parent onboarding; standardize validation |
+> | API-14 | **Rate limits and parent OTP store are in process memory** | `createRateLimiter` and `parentOtpStore` Maps in `index.js`; cooldown Map in `otp.js` | Restart loses parent challenges/limits; multiple API instances do not share state; reverse-proxy IP handling needs review |
+> | API-15 | **Teacher account password contract inconsistent** | `POST /teachers` accepts nonempty password, unlike school 8+ requirement; no edit-password route in `PATCH /teachers/:id` | Frontend restrictions are not a backend invariant; document realistic password-management limitations |
+> | API-16 | **No API pagination or formal machine-readable schema** | All 69 handlers in `index.js` without cursor/offset/query pagination or OpenAPI file | Large school lists and reporting queries can become expensive; contract must be maintained manually |
+> | API-17 | **Server-side timing may differ from user device** | Report SQL uses `CURRENT_DATE`, frontend uses local date comparisons in some views | Boundary-day `missed`/`upcoming` counts need multi-timezone verification |
+>
+> Additional caveat: an active teacher's class assignment can change while old Hb records retain `recorded_by`; the teacher's current record-browser lists are filtered by **current class assignment**, not solely by which historical tests they authored. All school/teacher/parent data in screenshots or examples should be synthetic, especially phone numbers and health information.
+>
 ## 8. Error examples and frontend integration tips
 
 Example validation failure:

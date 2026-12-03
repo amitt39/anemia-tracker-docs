@@ -6,7 +6,7 @@ const markdownRouteByFilename = Object.freeze({
   "02-school-admin-portal.md": "/school-admin",
   "03-teacher-portal.md": "/teacher",
   "04-parent-portal.md": "/parent",
-  "05-cross-role-end-to-end-workflows.md": "/workflows/school-setup",
+  "05-cross-role-end-to-end-workflows.md": "/workflows",
   "06-database-and-migrations.md": "/database",
   "07-full-backend-api-reference.md": "/api",
   "08-architecture-local-setup-and-deployment.md": "/architecture",

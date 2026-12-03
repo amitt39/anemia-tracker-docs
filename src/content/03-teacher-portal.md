@@ -1,11 +1,4 @@
-# Module 3 — Teacher Portal
-
-> **Project:** Anemia Tracker  
-> **Source repository:** [amitt39/anemia-tracker-app](https://github.com/amitt39/anemia-tracker-app)  
-> **Pinned revision:** `edd63cc61ac5890bb7d9d915ab0a8f8b83783302` (`main`, reviewed 30 November 2026)  
-> **Status:** Documented by reading committed source. Device/browser walkthrough, screenshots and dedicated integration testing are pending.  
-> **Audience:** Teachers, school administrators, technical support, developers and documentation maintainers.  
-> **Companion chapters:** [Module 1 — Authentication, Registration & Role Selection](./01-authentication-and-role-selection.md) · [Module 2 — School Admin Portal](./02-school-admin-portal.md).
+# Teacher Portal
 
 This is documentation-ready source material for the **Teacher Portal**. The teacher's daily tasks, screen behavior, API contracts, validation, access limitations and implementation gaps are traced to the checked-in code. A visible heading does not necessarily mean the screen can perform the action itself; distinctions between **viewing records**, **recording Hb tests**, **creating supplementation schedules** and **reporting a dose taken** are explicit throughout.
 
@@ -593,28 +586,28 @@ erDiagram
 
 **Dependency order:** First establish teacher and classroom/student records, then add an Hb test, then create a course referencing the test, and finally create dose rows referencing the course. These are actual foreign-key dependencies, not simply a visual screen order.
 
-## 16. Known limitations and source-review findings
-
-These findings are grounded in the pinned source, but have **not been reproduced against a running instance**. Keep them in the documentation's review log and revisit after code changes.
-
-| Priority | Area | Observed behavior or concern | Source and verification task |
-| --- | --- | --- | --- |
-| High | Course scheduling consistency | Course and weekly doses save in two separate requests; a failed second write leaves a saved course without doses, and UI has no recovery button. | `students/[student_id].jsx`; test controlled failure between writes |
-| High | Teacher course read isolation | Shared `GET /tablet-courses/:id` and `/tablet-courses/:id/tablet-doses` check same-school ownership, **not teacher assignment**. | `index.js` shared routes; test same-school unassigned course ID |
-| High | Teacher dose completion | `POST /teacher/tablet-doses/:id/take` always returns `409` for an eligible scheduled dose because `reported_by` only permits a parent FK. | Route and schema constraint; design reporter attribution before enabling |
-| Medium | Course recovery after schedule failure | Duplicate `(student,test)` constraint prevents re-creating same course; UI cannot add doses to an existing course independently. | Course creation form and unique index |
-| Medium | Contact verification wording | Teacher screen calls contacts verified, but query checks relationship/association, not `phone_verified_at`. | `GET /teacher/students/:id` query; clarify label/privacy |
-| Medium | Dashboard follow-up definition | Dashboard counts only `is_flagged`; missed-dose-only students are omitted from its Needs attention card. | Dashboard vs School Admin reports; align if product intends broader follow-up |
-| Medium | Hb measurement precision | UI allows multiple decimals; DB stores one decimal (`NUMERIC(4,1)`) without UI rounding warning. | Hb form and SQL schema; display precision rule |
-| Medium | Hb date/rules | No future-date prohibition and no automatic clinical threshold/flagging; avoid implying validated diagnosis. | Hb form/API; confirm intended program policy |
-| Low | Profile request errors | Teacher dashboard swallows `GET /teachers/me` failures and may use generic identity while lists load. | Dashboard `.catch(() => null)` |
-| Low | Assigned-class ordering | Grades are ordered lexicographically by text (`Class 10` may precede `Class 2`). | `GET /teacher/classrooms`; prefer explicit numeric grade sort |
-| Low | Course date generation timezone | Client parses ISO dates then calls local `setDate` to add seven days; DST/timezone transitions could affect serialized output. | Course scheduler; test timezones and boundary dates |
-| Informational | Records pages | Hb Tests and Tablet Doses are list views; their headings/subtitles can imply writing, but writes live only in student profile. | `teacher-records.jsx` and two wrapper routes |
-| Informational | Missing teacher editing | No teacher student CRUD, course edit/delete, Hb edit/delete, flag changes or teacher password reset UI. | Teacher route files and API inventory |
-
-**Additional cross-role issue from Module 2:** school revocation blocks several parent read queries, but the parent dose-marking mutation currently lacks the school-association condition. That finding is tracked in Module 2 and should be tested during the later Parent Portal and security review; it is not a teacher action.
-
+## 16. Known Limitations
+>
+> These findings are grounded in the pinned source, but have **not been reproduced against a running instance**. Keep them in the documentation's review log and revisit after code changes.
+>
+> | Priority | Area | Observed behavior or concern | Source and verification task |
+> | --- | --- | --- | --- |
+> | High | Course scheduling consistency | Course and weekly doses save in two separate requests; a failed second write leaves a saved course without doses, and UI has no recovery button. | `students/[student_id].jsx`; test controlled failure between writes |
+> | High | Teacher course read isolation | Shared `GET /tablet-courses/:id` and `/tablet-courses/:id/tablet-doses` check same-school ownership, **not teacher assignment**. | `index.js` shared routes; test same-school unassigned course ID |
+> | High | Teacher dose completion | `POST /teacher/tablet-doses/:id/take` always returns `409` for an eligible scheduled dose because `reported_by` only permits a parent FK. | Route and schema constraint; design reporter attribution before enabling |
+> | Medium | Course recovery after schedule failure | Duplicate `(student,test)` constraint prevents re-creating same course; UI cannot add doses to an existing course independently. | Course creation form and unique index |
+> | Medium | Contact verification wording | Teacher screen calls contacts verified, but query checks relationship/association, not `phone_verified_at`. | `GET /teacher/students/:id` query; clarify label/privacy |
+> | Medium | Dashboard follow-up definition | Dashboard counts only `is_flagged`; missed-dose-only students are omitted from its Needs attention card. | Dashboard vs School Admin reports; align if product intends broader follow-up |
+> | Medium | Hb measurement precision | UI allows multiple decimals; DB stores one decimal (`NUMERIC(4,1)`) without UI rounding warning. | Hb form and SQL schema; display precision rule |
+> | Medium | Hb date/rules | No future-date prohibition and no automatic clinical threshold/flagging; avoid implying validated diagnosis. | Hb form/API; confirm intended program policy |
+> | Low | Profile request errors | Teacher dashboard swallows `GET /teachers/me` failures and may use generic identity while lists load. | Dashboard `.catch(() => null)` |
+> | Low | Assigned-class ordering | Grades are ordered lexicographically by text (`Class 10` may precede `Class 2`). | `GET /teacher/classrooms`; prefer explicit numeric grade sort |
+> | Low | Course date generation timezone | Client parses ISO dates then calls local `setDate` to add seven days; DST/timezone transitions could affect serialized output. | Course scheduler; test timezones and boundary dates |
+> | Informational | Records pages | Hb Tests and Tablet Doses are list views; their headings/subtitles can imply writing, but writes live only in student profile. | `teacher-records.jsx` and two wrapper routes |
+> | Informational | Missing teacher editing | No teacher student CRUD, course edit/delete, Hb edit/delete, flag changes or teacher password reset UI. | Teacher route files and API inventory |
+>
+> **Additional cross-role issue from Module 2:** school revocation blocks several parent read queries, but the parent dose-marking mutation currently lacks the school-association condition. That finding is tracked in Module 2 and should be tested during the later Parent Portal and security review; it is not a teacher action.
+>
 ## 17. Troubleshooting guide for teachers
 
 | Issue | Likely explanation | What to do |

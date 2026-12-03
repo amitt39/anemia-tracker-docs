@@ -1,4 +1,4 @@
-import { isValidElement } from "react";
+import { Children, isValidElement } from "react";
 import ReactMarkdown from "react-markdown";
 import { Link } from "react-router";
 import remarkGfm from "remark-gfm";
@@ -6,6 +6,45 @@ import CopyableCodeBlock from "./CopyableCodeBlock.jsx";
 import MermaidDiagram from "./MermaidDiagram.jsx";
 import RoleWorkflowDiagram from "./RoleWorkflowDiagram.jsx";
 import { resolveMarkdownLink } from "../utils/markdownLinks.js";
+
+function containsRenderedDiagram(node) {
+  if (!isValidElement(node)) {
+    return false;
+  }
+
+  if (
+    node.type === MermaidDiagram ||
+    node.type === RoleWorkflowDiagram
+  ) {
+    return true;
+  }
+
+  return Children.toArray(node.props?.children).some(containsRenderedDiagram);
+}
+
+function containsDiagramLanguage(node) {
+  if (!node) {
+    return false;
+  }
+
+  const classNames = node.properties?.className;
+  const normalizedClassNames = Array.isArray(classNames)
+    ? classNames
+    : typeof classNames === "string"
+      ? classNames.split(/\s+/)
+      : [];
+
+  if (
+    normalizedClassNames.includes("language-mermaid") ||
+    normalizedClassNames.includes("language-role-workflow")
+  ) {
+    return true;
+  }
+
+  return Array.isArray(node.children)
+    ? node.children.some(containsDiagramLanguage)
+    : false;
+}
 
 function createMarkdownComponents() {
   return {
@@ -102,12 +141,8 @@ function createMarkdownComponents() {
         {children}
       </tr>
     ),
-    pre: ({ children }) => {
-      if (
-        isValidElement(children) &&
-        (children.type === MermaidDiagram ||
-          children.type === RoleWorkflowDiagram)
-      ) {
+    pre: ({ children, node }) => {
+      if (containsDiagramLanguage(node) || containsRenderedDiagram(children)) {
         return children;
       }
 

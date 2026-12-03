@@ -40,11 +40,27 @@ function App() {
         />
 
         <Route
-          path="/workflows"
-          element={<Navigate replace to="/workflows/school-setup" />}
+          path="/workflows/school-setup"
+          element={<Navigate replace to="/workflows" />}
+        />
+        <Route
+          path="/workflows/parent-onboarding"
+          element={<Navigate replace to="/workflows" />}
+        />
+        <Route
+          path="/workflows/hb-testing"
+          element={<Navigate replace to="/workflows" />}
+        />
+        <Route
+          path="/workflows/dose-tracking"
+          element={<Navigate replace to="/workflows" />}
         />
         <Route
           path="/troubleshooting"
+          element={<Navigate replace to="/testing" />}
+        />
+        <Route
+          path="/known-limitations"
           element={<Navigate replace to="/testing" />}
         />
 

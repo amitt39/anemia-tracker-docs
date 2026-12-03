@@ -1,11 +1,4 @@
-# Module 2 — School Admin Portal
-
-> **Project:** Anemia Tracker  
-> **Repository:** [amitt39/anemia-tracker-app](https://github.com/amitt39/anemia-tracker-app)  
-> **Source revision:** `edd63cc61ac5890bb7d9d915ab0a8f8b83783302` (`main`, inspected 30 November 2026)  
-> **Documentation status:** Source-code documented. Screen captures, real-device testing and safe database-backed integration checks remain pending.  
-> **Audience:** School administrators, implementers, support staff and maintainers.  
-> **Related chapter:** [Module 1 — Authentication, Registration & Role Selection](./01-authentication-and-role-selection.md).
+# School Admin Portal
 
 This chapter explains the school administrator's *implemented* workspace. It is designed to become a complete documentation-website section, with both a user guide and a source-grounded technical reference. Labels shown in quotation marks are from the application. Where a visible label promises behavior that is not implemented, the difference is called out explicitly.
 
@@ -693,29 +686,29 @@ Sensitive design distinctions:
 
 **Security boundary pending verification:** Because `PATCH /tablet-doses/:dose_id` does not check school-parent association status, the intended effect of revocation is broader in the UI's wording than the source's demonstrated authorization conditions. Treat this as a security review item until tested/fixed.
 
-## 15. Current implementation limitations and review findings
-
-These are **source-observed facts or explicitly labeled inferences**, not runtime test results. They should be captured in the website's “Known limitations” page and revisited after any code change.
-
-| Priority | Area | Finding and user impact | Evidence / next check |
-| --- | --- | --- | --- |
-| High | Parent access | Student enrollment auto-verifies parent and child link without the separate invitation/acceptance steps; the `parent_contact.status` response says `pending` despite saved `verified`. Avoid presenting one universal approval flow. | `POST /students` and authorization test for auto-link; verify intended consent policy |
-| High | Revoked parent dose mutation | Parent dose-update SQL lacks active `school_parents` condition. Normal visibility is revoked, but a known dose ID could remain mutable. **Source-based security concern**, not a tested exploit. | `PATCH /tablet-doses/:dose_id`; safe isolated test and authorize fix |
-| High | Incomplete invite-to-child UI | Admin can invite parent and confirm existing pending link, but has no visible action to attach an invited parent to an existing student. | `/school/parents` vs backend `POST /students/:id/parents` |
-| Medium | CSV/PDF report | Dashboard button claims download; only routes to Health report. No export exists there. | `/school/dashboard`, `/school/reports`; implement or relabel |
-| Medium | Student counts in classroom directory | Cards render `student_count`, absent from `/classrooms` response; enrolled sections appear to have zero students. | `/school/classrooms` + `GET /classrooms`; add API count or compute |
-| Medium | Classroom screening counts | Progress uses Hb-test rows, not distinct students, so repeat tests inflate measured count and can hide behind 100% cap. | Dashboard/Health report component; deduplicate `student_id` |
-| Medium | Invitation transaction | API calls `pool.query('BEGIN')`, further `pool.query`s and `COMMIT`; connection not pinned. Transaction isolation/atomicity is not guaranteed. | `/school/parents/invitations`; review with `pool.connect()` |
-| Medium | Parent-page request fan-out | Loading `N` students performs `N` parent-link calls, raising load time/API pressure for larger schools. | `/school/parents` load function; consider aggregate school-link API |
-| Medium | Admin profile health-data failures | Hb/courses/doses fetch errors are turned into empty arrays on Student profile, potentially misreporting missing records. | `/school/students/[student_id]`; surface partial-load errors |
-| Low | Dashboard teacher label | Top count includes inactive teachers despite “Active faculty” wording. | `/school/dashboard`; filter or relabel |
-| Low | Class assignment metric | “With a teacher” checks non-null `teacher_id` and can count inactive accounts. | `/school/classrooms`; distinguish assigned vs active |
-| Low | Timezone discrepancies | UTC client date vs PostgreSQL `CURRENT_DATE` could make Active/Missed labels temporarily inconsistent near midnight. | `/school/tablets` and report SQL; agree a program timezone |
-| Low | Inconsistent session clearing | `/school/students` removes `token` only on expired session; other screens call `clearSchoolSession()` (also clears `school_id`). | Student directory and API helper; unify cleanup |
-| Informational | UI-only missing actions | No admin Hb entry, tablet dose reporting, teacher password reset, teacher deletion or student deletion UI; student delete endpoint exists but is not surfaced. | Screen components and relevant API routes |
-
-**Scope reminder:** None of these findings was verified by interacting with a deployed instance. They reflect what the checked-in code does or what a specific query logically allows. For high-priority access issues, obtain an isolated test database before making user-facing security guarantees.
-
+## 15. Known Limitations
+>
+> These are **source-observed facts or explicitly labeled inferences**, not runtime test results. Public documentation should place each relevant note beneath the affected School Admin feature and revisit it after any code change.
+>
+> | Priority | Area | Finding and user impact | Evidence / next check |
+> | --- | --- | --- | --- |
+> | High | Parent access | Student enrollment auto-verifies parent and child link without the separate invitation/acceptance steps; the `parent_contact.status` response says `pending` despite saved `verified`. Avoid presenting one universal approval flow. | `POST /students` and authorization test for auto-link; verify intended consent policy |
+> | High | Revoked parent dose mutation | Parent dose-update SQL lacks active `school_parents` condition. Normal visibility is revoked, but a known dose ID could remain mutable. **Source-based security concern**, not a tested exploit. | `PATCH /tablet-doses/:dose_id`; safe isolated test and authorize fix |
+> | High | Incomplete invite-to-child UI | Admin can invite parent and confirm existing pending link, but has no visible action to attach an invited parent to an existing student. | `/school/parents` vs backend `POST /students/:id/parents` |
+> | Medium | CSV/PDF report | Dashboard button claims download; only routes to Health report. No export exists there. | `/school/dashboard`, `/school/reports`; implement or relabel |
+> | Medium | Student counts in classroom directory | Cards render `student_count`, absent from `/classrooms` response; enrolled sections appear to have zero students. | `/school/classrooms` + `GET /classrooms`; add API count or compute |
+> | Medium | Classroom screening counts | Progress uses Hb-test rows, not distinct students, so repeat tests inflate measured count and can hide behind 100% cap. | Dashboard/Health report component; deduplicate `student_id` |
+> | Medium | Invitation transaction | API calls `pool.query('BEGIN')`, further `pool.query`s and `COMMIT`; connection not pinned. Transaction isolation/atomicity is not guaranteed. | `/school/parents/invitations`; review with `pool.connect()` |
+> | Medium | Parent-page request fan-out | Loading `N` students performs `N` parent-link calls, raising load time/API pressure for larger schools. | `/school/parents` load function; consider aggregate school-link API |
+> | Medium | Admin profile health-data failures | Hb/courses/doses fetch errors are turned into empty arrays on Student profile, potentially misreporting missing records. | `/school/students/[student_id]`; surface partial-load errors |
+> | Low | Dashboard teacher label | Top count includes inactive teachers despite “Active faculty” wording. | `/school/dashboard`; filter or relabel |
+> | Low | Class assignment metric | “With a teacher” checks non-null `teacher_id` and can count inactive accounts. | `/school/classrooms`; distinguish assigned vs active |
+> | Low | Timezone discrepancies | UTC client date vs PostgreSQL `CURRENT_DATE` could make Active/Missed labels temporarily inconsistent near midnight. | `/school/tablets` and report SQL; agree a program timezone |
+> | Low | Inconsistent session clearing | `/school/students` removes `token` only on expired session; other screens call `clearSchoolSession()` (also clears `school_id`). | Student directory and API helper; unify cleanup |
+> | Informational | UI-only missing actions | No admin Hb entry, tablet dose reporting, teacher password reset, teacher deletion or student deletion UI; student delete endpoint exists but is not surfaced. | Screen components and relevant API routes |
+>
+> **Scope reminder:** None of these findings was verified by interacting with a deployed instance. They reflect what the checked-in code does or what a specific query logically allows. For high-priority access issues, obtain an isolated test database before making user-facing security guarantees.
+>
 ## 16. Troubleshooting for school administrators
 
 | Symptom | Likely explanation from source | What to try |

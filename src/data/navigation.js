@@ -25,22 +25,7 @@ export const navigationGroups = [
   {
     title: "Application Workflows",
     items: [
-      {
-        label: "School Setup & Student Enrollment",
-        path: "/workflows/school-setup",
-      },
-      {
-        label: "Parent Onboarding & Verification",
-        path: "/workflows/parent-onboarding",
-      },
-      {
-        label: "Hb Testing & Tablet Supplementation",
-        path: "/workflows/hb-testing",
-      },
-      {
-        label: "Dose Tracking & Monitoring",
-        path: "/workflows/dose-tracking",
-      },
+      { label: "Application Workflow", path: "/workflows" },
     ],
   },
   {
@@ -63,7 +48,6 @@ export const navigationGroups = [
     items: [
       { label: "Deployment", path: "/deployment" },
       { label: "Testing & Troubleshooting", path: "/testing" },
-      { label: "Known Limitations", path: "/known-limitations" },
     ],
   },
 ];

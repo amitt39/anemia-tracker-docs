@@ -1,11 +1,4 @@
-# Module 5 — Cross-Role End-to-End Workflows
-
-> **Project:** Anemia Tracker  
-> **Repository:** [amitt39/anemia-tracker-app](https://github.com/amitt39/anemia-tracker-app)  
-> **Pinned source commit:** [`edd63cc61ac5890bb7d9d915ab0a8f8b83783302`](https://github.com/amitt39/anemia-tracker-app/tree/edd63cc61ac5890bb7d9d915ab0a8f8b83783302) — reviewed 30 November 2026  
-> **Status:** End-to-end behavior traced from source code. No end-to-end device run, screenshots, SMS delivery, or database-mutating integration run was performed for this chapter.  
-> **Audience:** Project evaluators, school administrators, teachers, parents, documentation writers, testers, developers.  
-> **Read alongside:** [01 — Authentication and Role Selection](./01-authentication-and-role-selection.md) · [02 — School Admin Portal](./02-school-admin-portal.md) · [03 — Teacher Portal](./03-teacher-portal.md) · [04 — Parent Portal](./04-parent-portal.md).
+# Cross-Role End-to-End Workflows
 
 This is the **master workflow chapter** explaining how the app's three roles interact and how one student's records move from enrollment, to hemoglobin (Hb) measurement, to a tablet course and scheduled doses, to a parent's report, to school follow-up. It documents **actual current implementation**, including incomplete handoffs and failure states. The process is not a built-in multi-role wizard or a clinically automated treatment protocol.
 
@@ -719,30 +712,30 @@ The app has no role-agnostic student record route shared by all three actors; ea
 
 Use visible fictional names and dates; record screens as **synthetic demonstrations**, not live student information.
 
-## 18. Findings and documentation publication rules
-
-| Finding | Priority | Effect on website wording |
-| --- | --- | --- |
-| Enrollment auto-verifies parent-child link | Consent/workflow | Explain it as separate from invitation approval; don't promise universal consent dialog |
-| Parent-link creation missing from Admin UI | **High workflow** | Do not invent a complete UI-only Path B |
-| Course save and schedule save are independent requests | **High reliability** | Teach that a course alone does not mean doses exist |
-| Dose PATCH ignores revoked school association | **High security** | Do not promise revocation blocks all mutations until fixed |
-| New enrollment can reactivate revoked/declined association | **High access-policy** | Audit reactivation and the effect on previously verified children |
-| Same-school teacher shared course read permission gap | **Medium security** | Do not promise all course endpoints enforce assigned-class scope |
-| Child Decline leaves pending | **Medium workflow** | Avoid claiming decline permanently rejects a child link |
-| Early future-dose reporting possible | **Medium reporting** | Avoid claiming Taken proves the planned date has passed or compliance |
-| School report's missed flag is derived | Metric nuance | Explain `scheduled` before today, not an explicit missed report |
-| School dashboard and report use different screening counts | Metric nuance | Explain Hb row count vs distinct screened students |
-| School tablet expanded schedule caches rows | Freshness | Document reload/cache caveat for cross-role changes |
-| No CSV/PDF export on reports page | Feature boundary | Do not promise exports despite the dashboard button label |
-| No automatic diagnosis, Hb-triggered flag or regimen | Clinical boundary | Use measurement and tracking language; avoid treatment claims |
-
-### 18.1 A good public-facing explanation
-
-> The school enrolls students and assigns teachers. Assigned teachers record Hb test measurements and, when appropriate under the school's health program, create supplementation courses and scheduled doses. Parents who have completed the required phone and child-link verification can view their child's records and report a tablet as taken. The school reviews updated records and follows up on flagged students or overdue scheduled doses.
-
-**Add limitations where appropriate:** School enrollment with a parent phone currently creates verified child access directly; invitation-based linking has an incomplete screen workflow; a parent report is not medical confirmation. Public documentation should not expose unnecessary internal access-control details, but developer and maintainer documentation must retain the issues above.
-
+## 18. Known Limitations and Documentation Rules
+>
+> | Finding | Priority | Effect on website wording |
+> | --- | --- | --- |
+> | Enrollment auto-verifies parent-child link | Consent/workflow | Explain it as separate from invitation approval; don't promise universal consent dialog |
+> | Parent-link creation missing from Admin UI | **High workflow** | Do not invent a complete UI-only Path B |
+> | Course save and schedule save are independent requests | **High reliability** | Teach that a course alone does not mean doses exist |
+> | Dose PATCH ignores revoked school association | **High security** | Do not promise revocation blocks all mutations until fixed |
+> | New enrollment can reactivate revoked/declined association | **High access-policy** | Audit reactivation and the effect on previously verified children |
+> | Same-school teacher shared course read permission gap | **Medium security** | Do not promise all course endpoints enforce assigned-class scope |
+> | Child Decline leaves pending | **Medium workflow** | Avoid claiming decline permanently rejects a child link |
+> | Early future-dose reporting possible | **Medium reporting** | Avoid claiming Taken proves the planned date has passed or compliance |
+> | School report's missed flag is derived | Metric nuance | Explain `scheduled` before today, not an explicit missed report |
+> | School dashboard and report use different screening counts | Metric nuance | Explain Hb row count vs distinct screened students |
+> | School tablet expanded schedule caches rows | Freshness | Document reload/cache caveat for cross-role changes |
+> | No CSV/PDF export on reports page | Feature boundary | Do not promise exports despite the dashboard button label |
+> | No automatic diagnosis, Hb-triggered flag or regimen | Clinical boundary | Use measurement and tracking language; avoid treatment claims |
+>
+> ### 18.1 A good public-facing explanation
+>
+> > The school enrolls students and assigns teachers. Assigned teachers record Hb test measurements and, when appropriate under the school's health program, create supplementation courses and scheduled doses. Parents who have completed the required phone and child-link verification can view their child's records and report a tablet as taken. The school reviews updated records and follows up on flagged students or overdue scheduled doses.
+>
+> **Add limitations where appropriate:** School enrollment with a parent phone currently creates verified child access directly; invitation-based linking has an incomplete screen workflow; a parent report is not medical confirmation. Public documentation should not expose unnecessary internal access-control details, but developer and maintainer documentation must retain the issues above.
+>
 ## 19. Exact code/source traceability
 
 This module **re-examined the relevant cross-role interactions and source endpoints** rather than claiming a full fresh reread of every UI file from Modules 1–4. All links point at the pinned commit; the linked modules document their role-specific files more exhaustively.

@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import ApplicationWorkflowDiagram from "./ApplicationWorkflowDiagram.jsx";
 
 let mermaidModulePromise;
 
@@ -44,7 +45,7 @@ function getErrorMessage(error) {
   return error instanceof Error ? error.message : "Unknown Mermaid error";
 }
 
-export default function MermaidDiagram({ chart }) {
+function RenderedMermaidDiagram({ chart }) {
   const reactId = useId();
   const diagramId = getDiagramId(reactId);
   const containerRef = useRef(null);
@@ -137,4 +138,12 @@ export default function MermaidDiagram({ chart }) {
       ) : null}
     </div>
   );
+}
+
+export default function MermaidDiagram({ chart }) {
+  if (ApplicationWorkflowDiagram.supportsChart(chart)) {
+    return <ApplicationWorkflowDiagram chart={chart} />;
+  }
+
+  return <RenderedMermaidDiagram chart={chart} />;
 }

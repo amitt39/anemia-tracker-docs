@@ -1,11 +1,4 @@
-# Module 6 — Database Schema, Relationships and Migrations
-
-> **Project:** Anemia Tracker  
-> **Repository:** [amitt39/anemia-tracker-app](https://github.com/amitt39/anemia-tracker-app)  
-> **Pinned revision:** [`edd63cc61ac5890bb7d9d915ab0a8f8b83783302`](https://github.com/amitt39/anemia-tracker-app/tree/edd63cc61ac5890bb7d9d915ab0a8f8b83783302), reviewed 30 November 2026  
-> **Documentation status:** Source-verified from the checked-in SQL, relevant API handlers, database utilities and tests. **No live database was inspected or modified** during this module.  
-> **Audience:** Developers, database administrators, testers, deployers, project evaluators and maintainers.  
-> **Related:** [01 — Authentication](./01-authentication-and-role-selection.md) · [02 — School Admin](./02-school-admin-portal.md) · [03 — Teacher](./03-teacher-portal.md) · [04 — Parent](./04-parent-portal.md) · [05 — Cross-Role Workflows](./05-cross-role-end-to-end-workflows.md).
+# Database Schema, Relationships and Migrations
 
 This chapter answers **what data the project stores, exactly how tables connect, which constraints PostgreSQL enforces, what each migration adds, and where application logic supplies rules that are *not* present in the database**. It also explains how to initialize and inspect a safe development database, and records schema/seed limitations to resolve before production claims.
 
@@ -608,48 +601,48 @@ The seed function requires `SEED_DEMO_DATA_CONFIRM=LOCAL` or `REMOTE` and a `DAT
 
 **Recommendation:** Seed a fresh, isolated, disposable development DB once for documentation screenshots; never re-seed after demonstrating parent dose reports if you expect those saved results to remain unchanged.
 
-## 15. Database design findings and risks
-
-These are **source-based review observations**; none was verified against a deployed/live database in this module.
-
-| ID | Priority | Finding | Implication / follow-up |
-| --- | --- | --- | --- |
-| DB-01 | **High — access** | Parent PATCH for dose does not join active `school_parents` | Revoked parent with known dose ID may still mutate; align PATCH with read authorization |
-| DB-02 | **High — access policy** | Student enrollment `ON CONFLICT` makes school-parent association active even after revoke/decline | New enrollment may re-enable old child's parent read access; define consent/reactivation policy |
-| DB-03 | **High — integrity** | `tablet_courses(student_id,test_id)` uses separate FKs but no composite same-student FK | Direct SQL could reference another child's Hb test; API currently prevents this |
-| DB-04 | **Medium — integrity** | `student_parents.status='verified'` not DB-bound to both approval timestamps or active school | Direct SQL can produce contradictory approval data; consider checks/triggers/transaction rules |
-| DB-05 | **Medium — workflow** | No `declined` status in `student_parents` while UI supports Decline | Parent's rejection does not persist; add state/model policy |
-| DB-06 | **Medium — auth** | Shared teacher course GETs enforce school not current assignment | Cross-class same-school course reads possible via direct API request |
-| DB-07 | **Medium — workflow** | `tablet_doses.reported_by` FK only to parents | Teacher reporting cannot be attributed; teacher take endpoint explicitly rejects |
-| DB-08 | **Medium — operations** | No migration-version ledger or automated runner | Live schema cannot be proven current from filename order/table inventory alone |
-| DB-09 | **Medium — integrity** | Seed marks unavailable-contact students yet creates linked parents | Fake data contradicts UI enrollment semantics |
-| DB-10 | **Medium — data loss risk** | Seed upsert can overwrite existing demo dose states, passwords and flags | Reruns should be limited to disposable DBs; don't rely on no-TRUNCATE as safety |
-| DB-11 | **Medium — security** | `reset-school-password.js` directly updates hash without incrementing `session_version` | Existing school JWTs may remain valid after this maintenance reset, unlike API reset |
-| DB-12 | **Medium — operation** | School email/parent phone canonicalization and class section pattern are not DB checks | Manual writes can bypass API validation and cause inconsistent lookup/labels |
-| DB-13 | **Low — reporting** | No `missed` status; reports derive it from scheduled dates | Explain it as overdue, not a manually recorded missed event |
-| DB-14 | **Low — auditing** | No explicit change/audit history for flags, Hb edits (none exposed), dose corrections or enrollment transitions | Cannot reconstruct full administrative history from current rows alone |
-| DB-15 | **Low — operations** | School password reset challenges are stored but no purge job appears in source | Expired challenge rows may accumulate; add retention policy |
-| DB-16 | **Low — indexing** | No separate covering indexes defined for every high-volume FK/report query | Profile actual workloads using `EXPLAIN` on safe data before adding indexes |
-
-### 15.1 What SQL constraints guarantee versus what they don't
-
-| Concern | Guaranteed by SQL | Depends on application code |
-| --- | --- | --- |
-| Roll positive and unique within classroom | **Yes** | Classroom belongs to signed-in school |
-| Teacher assigned to a classroom belongs to its school | **Yes**, composite FK | Teacher is currently active |
-| Hb level lies in range and at one decimal storage precision | **Yes** | Recorder belongs to assigned classroom; measurement interpreted clinically |
-| Course end not before start, unique per student/test | **Yes** | Hb test belongs to *same* student |
-| Dose date unique within course, taken has reporter/time | **Yes** | Date falls within course; weekly spacing; reporter currently authorized |
-| Parent phone unique | **Yes**, raw string | Valid `+91` normalized Indian phone |
-| Parent-child link status only pending/verified | **Yes** | Approval timestamps/state transitions meaningful |
-| School-parent status in four allowed values | **Yes** | Correct invited/accepted/revoked lifecycle |
-| Student contact unavailable is a boolean | **Yes** | Has no contradictory parent association |
-| Parent sees only verified child and active school association | **No DB row-security policy shown** | Express `SELECT`/`UPDATE` guards on each relevant endpoint |
-
-### 15.2 Manual password-reset utility caveat
-
-[`anemia-tracker-api/scripts/reset-school-password.js`](https://github.com/amitt39/anemia-tracker-app/blob/edd63cc61ac5890bb7d9d915ab0a8f8b83783302/anemia-tracker-api/scripts/reset-school-password.js) refuses production and requires an explicit school ID, confirmation and interactive password. Its SQL is `UPDATE schools SET password_hash = $1 WHERE school_id = $2` without `session_version = session_version + 1`. If a school has unexpired JWTs, they may still pass version validation after this **maintenance** password change. The regular API password-change and reset-completion paths *do* increment the version. Update the utility if invalidation is a policy requirement; do not claim this script forces sign-out of old sessions.
-
+## 15. Known Limitations
+>
+> These are **source-based review observations**; none was verified against a deployed/live database in this module.
+>
+> | ID | Priority | Finding | Implication / follow-up |
+> | --- | --- | --- | --- |
+> | DB-01 | **High — access** | Parent PATCH for dose does not join active `school_parents` | Revoked parent with known dose ID may still mutate; align PATCH with read authorization |
+> | DB-02 | **High — access policy** | Student enrollment `ON CONFLICT` makes school-parent association active even after revoke/decline | New enrollment may re-enable old child's parent read access; define consent/reactivation policy |
+> | DB-03 | **High — integrity** | `tablet_courses(student_id,test_id)` uses separate FKs but no composite same-student FK | Direct SQL could reference another child's Hb test; API currently prevents this |
+> | DB-04 | **Medium — integrity** | `student_parents.status='verified'` not DB-bound to both approval timestamps or active school | Direct SQL can produce contradictory approval data; consider checks/triggers/transaction rules |
+> | DB-05 | **Medium — workflow** | No `declined` status in `student_parents` while UI supports Decline | Parent's rejection does not persist; add state/model policy |
+> | DB-06 | **Medium — auth** | Shared teacher course GETs enforce school not current assignment | Cross-class same-school course reads possible via direct API request |
+> | DB-07 | **Medium — workflow** | `tablet_doses.reported_by` FK only to parents | Teacher reporting cannot be attributed; teacher take endpoint explicitly rejects |
+> | DB-08 | **Medium — operations** | No migration-version ledger or automated runner | Live schema cannot be proven current from filename order/table inventory alone |
+> | DB-09 | **Medium — integrity** | Seed marks unavailable-contact students yet creates linked parents | Fake data contradicts UI enrollment semantics |
+> | DB-10 | **Medium — data loss risk** | Seed upsert can overwrite existing demo dose states, passwords and flags | Reruns should be limited to disposable DBs; don't rely on no-TRUNCATE as safety |
+> | DB-11 | **Medium — security** | `reset-school-password.js` directly updates hash without incrementing `session_version` | Existing school JWTs may remain valid after this maintenance reset, unlike API reset |
+> | DB-12 | **Medium — operation** | School email/parent phone canonicalization and class section pattern are not DB checks | Manual writes can bypass API validation and cause inconsistent lookup/labels |
+> | DB-13 | **Low — reporting** | No `missed` status; reports derive it from scheduled dates | Explain it as overdue, not a manually recorded missed event |
+> | DB-14 | **Low — auditing** | No explicit change/audit history for flags, Hb edits (none exposed), dose corrections or enrollment transitions | Cannot reconstruct full administrative history from current rows alone |
+> | DB-15 | **Low — operations** | School password reset challenges are stored but no purge job appears in source | Expired challenge rows may accumulate; add retention policy |
+> | DB-16 | **Low — indexing** | No separate covering indexes defined for every high-volume FK/report query | Profile actual workloads using `EXPLAIN` on safe data before adding indexes |
+>
+> ### 15.1 What SQL constraints guarantee versus what they don't
+>
+> | Concern | Guaranteed by SQL | Depends on application code |
+> | --- | --- | --- |
+> | Roll positive and unique within classroom | **Yes** | Classroom belongs to signed-in school |
+> | Teacher assigned to a classroom belongs to its school | **Yes**, composite FK | Teacher is currently active |
+> | Hb level lies in range and at one decimal storage precision | **Yes** | Recorder belongs to assigned classroom; measurement interpreted clinically |
+> | Course end not before start, unique per student/test | **Yes** | Hb test belongs to *same* student |
+> | Dose date unique within course, taken has reporter/time | **Yes** | Date falls within course; weekly spacing; reporter currently authorized |
+> | Parent phone unique | **Yes**, raw string | Valid `+91` normalized Indian phone |
+> | Parent-child link status only pending/verified | **Yes** | Approval timestamps/state transitions meaningful |
+> | School-parent status in four allowed values | **Yes** | Correct invited/accepted/revoked lifecycle |
+> | Student contact unavailable is a boolean | **Yes** | Has no contradictory parent association |
+> | Parent sees only verified child and active school association | **No DB row-security policy shown** | Express `SELECT`/`UPDATE` guards on each relevant endpoint |
+>
+> ### 15.2 Manual password-reset utility caveat
+>
+> [`anemia-tracker-api/scripts/reset-school-password.js`](https://github.com/amitt39/anemia-tracker-app/blob/edd63cc61ac5890bb7d9d915ab0a8f8b83783302/anemia-tracker-api/scripts/reset-school-password.js) refuses production and requires an explicit school ID, confirmation and interactive password. Its SQL is `UPDATE schools SET password_hash = $1 WHERE school_id = $2` without `session_version = session_version + 1`. If a school has unexpired JWTs, they may still pass version validation after this **maintenance** password change. The regular API password-change and reset-completion paths *do* increment the version. Update the utility if invalidation is a policy requirement; do not claim this script forces sign-out of old sessions.
+>
 ## 16. Maintenance, backups, and migration troubleshooting
 
 ### 16.1 Common symptoms and causes

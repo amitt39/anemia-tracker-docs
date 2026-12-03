@@ -3,7 +3,7 @@ import { useLocation } from "react-router";
 import Navbar from "../components/Navbar.jsx";
 import Sidebar from "../components/Sidebar.jsx";
 
-const SIDEBAR_WIDTH = 260;
+const SIDEBAR_WIDTH = 300;
 
 function ChevronIcon({ direction = "right" }) {
   return (

@@ -230,7 +230,7 @@ Some authentication tests require a dedicated test database and may be skipped w
 2. If demo data is installed, test a demo login.
 3. Verify frontend, API, and database operations.
 
-## Important notes
+## Important Notes
 
 - Mock OTP is enabled for local testing; real email delivery requires the appropriate Resend configuration.
 - For a physical phone, set `EXPO_PUBLIC_API_URL` to the computer's local IP address instead of `localhost`.

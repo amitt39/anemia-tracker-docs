@@ -1,11 +1,4 @@
-# Module 4 — Parent Portal
-
-> **Project:** Anemia Tracker  
-> **Source:** [amitt39/anemia-tracker-app](https://github.com/amitt39/anemia-tracker-app)  
-> **Pinned commit:** [`edd63cc61ac5890bb7d9d915ab0a8f8b83783302`](https://github.com/amitt39/anemia-tracker-app/tree/edd63cc61ac5890bb7d9d915ab0a8f8b83783302) (reviewed 30 November 2026)  
-> **Status:** Source documented; device/browser screenshots and dedicated database-backed integration testing remain pending.  
-> **Audience:** Parents and guardians, school staff, project evaluators, support staff, and developers.  
-> **Related chapters:** [Module 1 — Authentication, Registration & Role Selection](./01-authentication-and-role-selection.md) · [Module 2 — School Admin Portal](./02-school-admin-portal.md) · [Module 3 — Teacher Portal](./03-teacher-portal.md).
+# Parent Portal
 
 The Parent Portal lets an eligible parent or guardian **sign in using their school-registered Indian mobile number, review school and child-link requests, see verified children's health records, and report scheduled tablets as taken**. It is not a student-registration, medical-diagnosis, prescription-management, or school-administration interface.
 
@@ -602,27 +595,27 @@ There is deliberately no `declined` student-link state in this diagram: the impl
 7. **No patient-data export in parent UI:** Sensitive Hb/dose values are rendered to the authenticated user; screenshots/demo material must use synthetic data and avoid publishing real identifiers.
 8. **Clinical framing:** Hb records are measurements, not diagnoses. Dose rows reflect parent reports, not guaranteed ingestion; no clinical decision support is implemented on this dashboard.
 
-## 14. Implementation findings to resolve before final publication
-
-The following are **source review findings**, not measured incident reports. Severity indicates likely importance for documentation, privacy or correct workflows.
-
-| ID | Priority | Finding | Source evidence | Consequence / follow-up |
-| --- | --- | --- | --- | --- |
-| P-01 | **High — access** | Dose-report PATCH does not require active `school_parents` association | `index.js` `/tablet-doses/:dose_id` vs parent dose GET | Add association check to both lookup and UPDATE; integration-test revoked association |
-| P-02 | **High — workflow** | Child-link **Decline** leaves link in `pending` and clears acceptance only | `index.js` `/parents/me/students/:student_id/accept` | Request can reappear; define declined/cancelled handling and update schema/UI |
-| P-03 | **Medium — access** | Shared tablet-dose GET parent branch omits active-parent-status check done by `requireParentAuth` | `index.js` `/students/:student_id/tablet-doses` | Consider uniform parent auth middleware; test inactive parent |
-| P-04 | **Medium — workflow** | Declined school invitation is not reset on re-invitation (only `revoked` is) | `index.js` `/school/parents/invitations` conflict update | School cannot restore declined request through same API; define re-invite policy |
-| P-05 | **Medium — workflow** | School UI lacks action to create pending child-parent link after invitation | School Admin `parents.jsx` vs `POST /students/:student_id/parents` | Path B incomplete entirely through UI; create workflow or explain admin/API workaround |
-| P-06 | **Medium — consent** | Student enrollment with parent phone directly verifies link and timestamps without parent review | `index.js` `POST /students` | Document shortcut and decide whether explicit parent consent is required |
-| P-07 | **Medium — data integrity** | Student create response labels contact `pending` even though inserted link is `verified` | `index.js` `POST /students` | Correct response or clarify status semantics |
-| P-08 | **Medium — reporting** | Future `scheduled` doses can be marked taken | `dashboard.jsx` button condition and `index.js` PATCH | Decide whether early reporting is allowed; enforce date rules if not |
-| P-09 | **Medium — operation** | OTPs, per-phone cooldowns and IP rate limits live only in per-process memory | `index.js`, `otp.js` | Multi-instance/restart behavior; consider shared durable ephemeral store |
-| P-10 | **Low — UX** | Public OTP `401` renders email/password error text | `school-api.js` shared request wrapper | Show phone/OTP-specific message |
-| P-11 | **Low — UX** | UI says “OTP sent” after generic success, including unknown/inactive numbers; no resend countdown | `login.jsx`, request-OTP route | Keep privacy-safe response but make help text accurate |
-| P-12 | **Low — UX/data** | Counters show zero from cleared arrays when a section's fetch fails | `dashboard.jsx` parallel loads and summary cards | Use unknown/error state for unavailable metric rather than implied zero |
-
-These findings belong in the project's internal developer/maintainer documentation. For a public parent help website, describe current supported actions truthfully and include appropriately scoped user-facing caveats without disclosing operational exploit instructions.
-
+## 14. Known Limitations
+>
+> The following are **source review findings**, not measured incident reports. Severity indicates likely importance for documentation, privacy or correct workflows.
+>
+> | ID | Priority | Finding | Source evidence | Consequence / follow-up |
+> | --- | --- | --- | --- | --- |
+> | P-01 | **High — access** | Dose-report PATCH does not require active `school_parents` association | `index.js` `/tablet-doses/:dose_id` vs parent dose GET | Add association check to both lookup and UPDATE; integration-test revoked association |
+> | P-02 | **High — workflow** | Child-link **Decline** leaves link in `pending` and clears acceptance only | `index.js` `/parents/me/students/:student_id/accept` | Request can reappear; define declined/cancelled handling and update schema/UI |
+> | P-03 | **Medium — access** | Shared tablet-dose GET parent branch omits active-parent-status check done by `requireParentAuth` | `index.js` `/students/:student_id/tablet-doses` | Consider uniform parent auth middleware; test inactive parent |
+> | P-04 | **Medium — workflow** | Declined school invitation is not reset on re-invitation (only `revoked` is) | `index.js` `/school/parents/invitations` conflict update | School cannot restore declined request through same API; define re-invite policy |
+> | P-05 | **Medium — workflow** | School UI lacks action to create pending child-parent link after invitation | School Admin `parents.jsx` vs `POST /students/:student_id/parents` | Path B incomplete entirely through UI; create workflow or explain admin/API workaround |
+> | P-06 | **Medium — consent** | Student enrollment with parent phone directly verifies link and timestamps without parent review | `index.js` `POST /students` | Document shortcut and decide whether explicit parent consent is required |
+> | P-07 | **Medium — data integrity** | Student create response labels contact `pending` even though inserted link is `verified` | `index.js` `POST /students` | Correct response or clarify status semantics |
+> | P-08 | **Medium — reporting** | Future `scheduled` doses can be marked taken | `dashboard.jsx` button condition and `index.js` PATCH | Decide whether early reporting is allowed; enforce date rules if not |
+> | P-09 | **Medium — operation** | OTPs, per-phone cooldowns and IP rate limits live only in per-process memory | `index.js`, `otp.js` | Multi-instance/restart behavior; consider shared durable ephemeral store |
+> | P-10 | **Low — UX** | Public OTP `401` renders email/password error text | `school-api.js` shared request wrapper | Show phone/OTP-specific message |
+> | P-11 | **Low — UX** | UI says “OTP sent” after generic success, including unknown/inactive numbers; no resend countdown | `login.jsx`, request-OTP route | Keep privacy-safe response but make help text accurate |
+> | P-12 | **Low — UX/data** | Counters show zero from cleared arrays when a section's fetch fails | `dashboard.jsx` parallel loads and summary cards | Use unknown/error state for unavailable metric rather than implied zero |
+>
+> These findings belong in the project's internal developer/maintainer documentation. For a public parent help website, describe current supported actions truthfully and include appropriately scoped user-facing caveats without disclosing operational exploit instructions.
+>
 ## 15. Troubleshooting and help-desk decision tree
 
 ### “I never received an OTP.”
