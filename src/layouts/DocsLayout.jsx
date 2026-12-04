@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router";
 import Navbar from "../components/Navbar.jsx";
 import Sidebar from "../components/Sidebar.jsx";
+import { scrollToHeading } from "../utils/headingNavigation.js";
 
 const SIDEBAR_WIDTH = 300;
 
@@ -62,9 +63,7 @@ export default function DocsLayout({ children }) {
     const frameId = window.requestAnimationFrame(() => {
       if (location.hash) {
         const targetId = getHashTargetId(location.hash);
-        document.getElementById(targetId)?.scrollIntoView({
-          block: "start",
-        });
+        scrollToHeading(document.getElementById(targetId), "auto");
         return;
       }
 

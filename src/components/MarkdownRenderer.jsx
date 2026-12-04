@@ -1,4 +1,4 @@
-import { Children, isValidElement } from "react";
+import { Children, isValidElement, useMemo } from "react";
 import ReactMarkdown from "react-markdown";
 import { Link } from "react-router";
 import remarkGfm from "remark-gfm";
@@ -6,6 +6,11 @@ import CopyableCodeBlock from "./CopyableCodeBlock.jsx";
 import MermaidDiagram from "./MermaidDiagram.jsx";
 import RoleWorkflowDiagram from "./RoleWorkflowDiagram.jsx";
 import { resolveMarkdownLink } from "../utils/markdownLinks.js";
+import {
+  createHeadingIdMap,
+  createHeadingId,
+  normalizeHeadingText,
+} from "../utils/markdownHeadings.js";
 
 function containsRenderedDiagram(node) {
   if (!isValidElement(node)) {
@@ -62,54 +67,46 @@ function getHeadingText(children) {
     .join("");
 }
 
-function createHeadingId(children, headingCounts) {
-  const baseId =
-    getHeadingText(children)
-      .trim()
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "") || "section";
-  const occurrence = headingCounts.get(baseId) ?? 0;
-  headingCounts.set(baseId, occurrence + 1);
-
-  return occurrence === 0 ? baseId : `${baseId}-${occurrence + 1}`;
-}
-
-function createMarkdownComponents() {
-  const headingCounts = new Map();
-  const headingProps = (children) => ({
-    id: createHeadingId(children, headingCounts),
+function createMarkdownComponents(headingIdsByLine) {
+  const fallbackHeadingCounts = new Map();
+  const headingProps = (children, node) => ({
+    id:
+      headingIdsByLine.get(node?.position?.start?.line) ??
+      createHeadingId(
+        normalizeHeadingText(getHeadingText(children)),
+        fallbackHeadingCounts,
+      ),
   });
 
   return {
-    h1: ({ children }) => (
+    h1: ({ children, node }) => (
       <h1
-        {...headingProps(children)}
-        className="mb-6 text-4xl font-semibold tracking-[-0.03em] text-[#59253e]"
+        {...headingProps(children, node)}
+        className="mb-6 scroll-mt-[84px] text-4xl font-semibold tracking-[-0.03em] text-[#59253e]"
       >
         {children}
       </h1>
     ),
-    h2: ({ children }) => (
+    h2: ({ children, node }) => (
       <h2
-        {...headingProps(children)}
-        className="mb-4 mt-12 text-2xl font-semibold tracking-[-0.02em] text-[#59253e] first:mt-0"
+        {...headingProps(children, node)}
+        className="mb-4 mt-12 scroll-mt-[84px] text-2xl font-semibold tracking-[-0.02em] text-[#59253e] first:mt-0"
       >
         {children}
       </h2>
     ),
-    h3: ({ children }) => (
+    h3: ({ children, node }) => (
       <h3
-        {...headingProps(children)}
-        className="mb-3 mt-8 text-xl font-semibold text-[#59253e]"
+        {...headingProps(children, node)}
+        className="mb-3 mt-8 scroll-mt-[84px] text-xl font-semibold text-[#59253e]"
       >
         {children}
       </h3>
     ),
-    h4: ({ children }) => (
+    h4: ({ children, node }) => (
       <h4
-        {...headingProps(children)}
-        className="mb-2 mt-6 text-lg font-semibold text-[#59253e]"
+        {...headingProps(children, node)}
+        className="mb-2 mt-6 scroll-mt-[84px] text-lg font-semibold text-[#59253e]"
       >
         {children}
       </h4>
@@ -230,10 +227,19 @@ function createMarkdownComponents() {
 }
 
 export default function MarkdownRenderer({ content }) {
+  const headingIdsByLine = useMemo(
+    () => createHeadingIdMap(content),
+    [content],
+  );
+  const markdownComponents = useMemo(
+    () => createMarkdownComponents(headingIdsByLine),
+    [headingIdsByLine],
+  );
+
   return (
     <div className="font-sans [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:text-[#1c1c19] [&_pre_code]:whitespace-pre">
       <ReactMarkdown
-        components={createMarkdownComponents()}
+        components={markdownComponents}
         remarkPlugins={[remarkGfm]}
         skipHtml
       >
