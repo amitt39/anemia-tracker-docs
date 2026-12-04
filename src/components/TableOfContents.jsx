@@ -1,24 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { scrollToHeading } from "../utils/headingNavigation.js";
 
 const STICKY_NAV_OFFSET = 84;
 const ACTIVE_HEADING_TOLERANCE = 2;
-
-function handleHeadingClick(event, headingId, setActiveId) {
-  const target = document.getElementById(headingId);
-  if (!target) {
-    return;
-  }
-
-  event.preventDefault();
-  scrollToHeading(target);
-  window.history.pushState(
-    {},
-    "",
-    `${window.location.pathname}${window.location.search}#${headingId}`,
-  );
-  setActiveId(headingId);
-}
 
 function getActiveHeadingId(headings) {
   const elements = headings
@@ -27,6 +10,16 @@ function getActiveHeadingId(headings) {
 
   if (elements.length === 0) {
     return null;
+  }
+
+  const scrollRoot = document.scrollingElement;
+  const isAtDocumentEnd = scrollRoot
+    ? scrollRoot.scrollTop + scrollRoot.clientHeight >=
+      scrollRoot.scrollHeight - ACTIVE_HEADING_TOLERANCE
+    : false;
+
+  if (isAtDocumentEnd) {
+    return elements.at(-1).id;
   }
 
   let activeId = elements[0].id;
@@ -46,7 +39,6 @@ function getActiveHeadingId(headings) {
 
 export default function TableOfContents({ headings }) {
   const tocRef = useRef(null);
-  const activeLinkRef = useRef(null);
   const [activeId, setActiveId] = useState(headings[0]?.id ?? null);
 
   useEffect(() => {
@@ -69,21 +61,20 @@ export default function TableOfContents({ headings }) {
     }
 
     updateActiveHeading();
-    window.addEventListener("scroll", scheduleUpdate, { passive: true });
+    window.addEventListener("scroll", scheduleUpdate, {
+      capture: true,
+      passive: true,
+    });
     window.addEventListener("resize", scheduleUpdate);
 
     return () => {
       if (frameId !== null) {
         window.cancelAnimationFrame(frameId);
       }
-      window.removeEventListener("scroll", scheduleUpdate);
+      window.removeEventListener("scroll", scheduleUpdate, true);
       window.removeEventListener("resize", scheduleUpdate);
     };
   }, [headings]);
-
-  useEffect(() => {
-    activeLinkRef.current?.scrollIntoView({ block: "nearest" });
-  }, [activeId]);
 
   if (headings.length === 0) {
     return null;
@@ -95,7 +86,7 @@ export default function TableOfContents({ headings }) {
       className="hidden min-w-0 xl:block"
     >
       <nav
-        className="sticky top-[92px] max-h-[calc(100vh-112px)] overflow-y-auto border-l border-[#d5c2c7] pl-5 pr-2"
+        className="sticky top-[92px] max-h-[calc(100vh-112px)] overscroll-contain overflow-y-auto border-l border-[#d5c2c7] pl-5 pr-2"
         ref={tocRef}
       >
         <p className="mb-4 text-[0.7rem] font-bold uppercase tracking-[0.18em] text-[#514348]/60">
@@ -111,10 +102,6 @@ export default function TableOfContents({ headings }) {
                   aria-current={isActive ? "location" : undefined}
                   className={`block rounded-r-[6px] py-1.5 pr-2 transition-colors ${heading.level === 3 ? "ml-3 pl-3" : "pl-2"} ${isActive ? "bg-[#f6f3ee] font-semibold text-[#59253e]" : "text-[#514348] hover:bg-[#f6f3ee] hover:text-[#59253e]"}`}
                   href={`#${heading.id}`}
-                  onClick={(event) =>
-                    handleHeadingClick(event, heading.id, setActiveId)
-                  }
-                  ref={isActive ? activeLinkRef : undefined}
                 >
                   {heading.text}
                 </a>

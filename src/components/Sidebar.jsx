@@ -123,7 +123,7 @@ export default function Sidebar({ onNavigate }) {
   return (
     <nav
       aria-label="Documentation navigation"
-      className="scrollbar-styled relative z-10 h-full overflow-y-auto px-5 py-7"
+      className="scrollbar-styled relative z-10 h-full overscroll-contain overflow-y-auto px-5 py-7"
     >
       <div className="space-y-6">
         {navigationGroups.map((group, index) => (

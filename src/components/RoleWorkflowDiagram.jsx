@@ -104,7 +104,7 @@ function WorkflowNode({
         fontSize="10"
         fontWeight="700"
         letterSpacing="1.4"
-        textTransform="uppercase"
+        style={{ textTransform: "uppercase" }}
         x={x + 22}
         y={nodeY + 30}
       >

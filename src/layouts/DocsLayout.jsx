@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router";
 import Navbar from "../components/Navbar.jsx";
 import Sidebar from "../components/Sidebar.jsx";
-import { scrollToHeading } from "../utils/headingNavigation.js";
 
 const SIDEBAR_WIDTH = 300;
 
@@ -56,26 +55,60 @@ function CloseIcon() {
 export default function DocsLayout({ children }) {
   const location = useLocation();
   const mainContentRef = useRef(null);
+  const previousRouteRef = useRef(null);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
   useEffect(() => {
+    const routeKey = `${location.pathname}${location.search}`;
+    const routeChanged = previousRouteRef.current !== routeKey;
+
+    if (!routeChanged) {
+      return undefined;
+    }
+
+    let settleTimerId = null;
     const frameId = window.requestAnimationFrame(() => {
+      previousRouteRef.current = routeKey;
+
       if (location.hash) {
         const targetId = getHashTargetId(location.hash);
-        scrollToHeading(document.getElementById(targetId), "auto");
-        return;
+        const target = document.getElementById(targetId);
+        if (target) {
+          target.scrollIntoView({
+            behavior: "instant",
+            block: "start",
+          });
+          settleTimerId = window.setTimeout(() => {
+            document.getElementById(targetId)?.scrollIntoView({
+              behavior: "instant",
+              block: "start",
+            });
+          }, 750);
+          return;
+        }
       }
 
-      mainContentRef.current?.scrollTo({
-        behavior: "auto",
-        left: 0,
-        top: 0,
+      const root = document.documentElement;
+      const previousScrollBehavior = root.style.scrollBehavior;
+      root.style.scrollBehavior = "auto";
+      if (mainContentRef.current) {
+        mainContentRef.current.scrollTop = 0;
+      }
+      if (document.scrollingElement) {
+        document.scrollingElement.scrollTop = 0;
+      }
+      window.requestAnimationFrame(() => {
+        root.style.scrollBehavior = previousScrollBehavior;
       });
-      window.scrollTo({ behavior: "auto", left: 0, top: 0 });
     });
 
-    return () => window.cancelAnimationFrame(frameId);
+    return () => {
+      window.cancelAnimationFrame(frameId);
+      if (settleTimerId !== null) {
+        window.clearTimeout(settleTimerId);
+      }
+    };
   }, [location.hash, location.pathname, location.search]);
 
   useEffect(() => {
