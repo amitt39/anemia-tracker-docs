@@ -39,9 +39,11 @@ function getActiveHeadingId(headings) {
 
 export default function TableOfContents({ headings }) {
   const tocRef = useRef(null);
+  const selectedHeadingRef = useRef(null);
   const [activeId, setActiveId] = useState(headings[0]?.id ?? null);
 
   useEffect(() => {
+    selectedHeadingRef.current = null;
     tocRef.current?.scrollTo({ behavior: "auto", top: 0 });
   }, [headings]);
 
@@ -50,6 +52,16 @@ export default function TableOfContents({ headings }) {
 
     function updateActiveHeading() {
       frameId = null;
+
+      if (selectedHeadingRef.current) {
+        setActiveId((currentId) =>
+          currentId === selectedHeadingRef.current
+            ? currentId
+            : selectedHeadingRef.current,
+        );
+        return;
+      }
+
       const nextId = getActiveHeadingId(headings);
       setActiveId((currentId) => (currentId === nextId ? currentId : nextId));
     }
@@ -76,6 +88,41 @@ export default function TableOfContents({ headings }) {
     };
   }, [headings]);
 
+  useEffect(() => {
+    function clearClickedHeading(event) {
+      if (
+        event.target instanceof Element &&
+        event.target.closest('aside[aria-label="Table of contents"]')
+      ) {
+        return;
+      }
+
+      if (!selectedHeadingRef.current) {
+        return;
+      }
+
+      selectedHeadingRef.current = null;
+      const nextId = getActiveHeadingId(headings);
+      setActiveId((currentId) => (currentId === nextId ? currentId : nextId));
+    }
+
+    window.addEventListener("wheel", clearClickedHeading, {
+      capture: true,
+      passive: true,
+    });
+    window.addEventListener("touchstart", clearClickedHeading, {
+      capture: true,
+      passive: true,
+    });
+    window.addEventListener("keydown", clearClickedHeading, true);
+
+    return () => {
+      window.removeEventListener("wheel", clearClickedHeading, true);
+      window.removeEventListener("touchstart", clearClickedHeading, true);
+      window.removeEventListener("keydown", clearClickedHeading, true);
+    };
+  }, [headings]);
+
   if (headings.length === 0) {
     return null;
   }
@@ -83,7 +130,7 @@ export default function TableOfContents({ headings }) {
   return (
     <aside
       aria-label="Table of contents"
-      className="hidden min-w-0 xl:block"
+      className="hidden min-w-0 xl:-mt-6 xl:block"
     >
       <nav
         className="sticky top-[92px] max-h-[calc(100vh-112px)] overscroll-contain overflow-y-auto border-l border-[#d5c2c7] pl-5 pr-2"
@@ -102,6 +149,10 @@ export default function TableOfContents({ headings }) {
                   aria-current={isActive ? "location" : undefined}
                   className={`block rounded-r-[6px] py-1.5 pr-2 transition-colors ${heading.level === 3 ? "ml-3 pl-3" : "pl-2"} ${isActive ? "bg-[#f6f3ee] font-semibold text-[#59253e]" : "text-[#514348] hover:bg-[#f6f3ee] hover:text-[#59253e]"}`}
                   href={`#${heading.id}`}
+                  onClick={() => {
+                    selectedHeadingRef.current = heading.id;
+                    setActiveId(heading.id);
+                  }}
                 >
                   {heading.text}
                 </a>
