@@ -1,9 +1,19 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router";
 import Navbar from "../components/Navbar.jsx";
 import Sidebar from "../components/Sidebar.jsx";
 
 const SIDEBAR_WIDTH = 300;
+
+function getHashTargetId(hash) {
+  const encodedId = hash.slice(1);
+
+  try {
+    return decodeURIComponent(encodedId);
+  } catch {
+    return encodedId;
+  }
+}
 
 function ChevronIcon({ direction = "right" }) {
   return (
@@ -44,8 +54,30 @@ function CloseIcon() {
 
 export default function DocsLayout({ children }) {
   const location = useLocation();
+  const mainContentRef = useRef(null);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+
+  useEffect(() => {
+    const frameId = window.requestAnimationFrame(() => {
+      if (location.hash) {
+        const targetId = getHashTargetId(location.hash);
+        document.getElementById(targetId)?.scrollIntoView({
+          block: "start",
+        });
+        return;
+      }
+
+      mainContentRef.current?.scrollTo({
+        behavior: "auto",
+        left: 0,
+        top: 0,
+      });
+      window.scrollTo({ behavior: "auto", left: 0, top: 0 });
+    });
+
+    return () => window.cancelAnimationFrame(frameId);
+  }, [location.hash, location.pathname, location.search]);
 
   useEffect(() => {
     if (!isMobileSidebarOpen) {
@@ -90,7 +122,7 @@ export default function DocsLayout({ children }) {
               inert={isSidebarCollapsed ? true : undefined}
               id="desktop-documentation-sidebar"
             >
-              <Sidebar key={`desktop-${location.pathname}`} />
+              <Sidebar />
             </div>
 
             <button
@@ -110,46 +142,48 @@ export default function DocsLayout({ children }) {
           </aside>
         </div>
 
-        {isMobileSidebarOpen ? (
-          <div className="fixed inset-0 z-[60] lg:hidden">
-            <button
-              aria-label="Close documentation navigation"
-              className="absolute inset-0 cursor-default bg-[#1c1c19]/35 backdrop-blur-[1px]"
-              onClick={() => setIsMobileSidebarOpen(false)}
-              type="button"
-            />
+        <div
+          aria-hidden={!isMobileSidebarOpen}
+          className={`fixed inset-0 z-[60] lg:hidden ${isMobileSidebarOpen ? "" : "pointer-events-none invisible"}`}
+          inert={!isMobileSidebarOpen ? true : undefined}
+        >
+          <button
+            aria-label="Close documentation navigation"
+            className="absolute inset-0 cursor-default bg-[#1c1c19]/35 backdrop-blur-[1px]"
+            onClick={() => setIsMobileSidebarOpen(false)}
+            type="button"
+          />
 
-            <aside
-              aria-label="Mobile documentation navigation"
-              className="grain-surface absolute inset-y-0 left-0 w-[min(86vw,320px)] border-r border-[#d5c2c7] bg-[#fcf9f4] shadow-[8px_0_30px_rgba(28,28,25,0.16)]"
-              id="mobile-documentation-sidebar"
-            >
-              <div className="relative z-10 flex h-full flex-col">
-                <div className="flex items-center justify-between border-b border-[#d5c2c7] px-5 py-4">
-                  <span className="text-sm font-semibold tracking-[-0.01em] text-[#59253e]">
-                    Documentation
-                  </span>
-                  <button
-                    aria-label="Close documentation navigation"
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-full text-[#59253e] transition-colors hover:bg-[#ffd9e1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#97425d]"
-                    onClick={() => setIsMobileSidebarOpen(false)}
-                    type="button"
-                  >
-                    <CloseIcon />
-                  </button>
-                </div>
-                <div className="min-h-0 flex-1">
-                  <Sidebar
-                    key={`mobile-${location.pathname}`}
-                    onNavigate={() => setIsMobileSidebarOpen(false)}
-                  />
-                </div>
+          <aside
+            aria-label="Mobile documentation navigation"
+            className="grain-surface absolute inset-y-0 left-0 w-[min(86vw,320px)] border-r border-[#d5c2c7] bg-[#fcf9f4] shadow-[8px_0_30px_rgba(28,28,25,0.16)]"
+            id="mobile-documentation-sidebar"
+          >
+            <div className="relative z-10 flex h-full flex-col">
+              <div className="flex items-center justify-between border-b border-[#d5c2c7] px-5 py-4">
+                <span className="text-sm font-semibold tracking-[-0.01em] text-[#59253e]">
+                  Documentation
+                </span>
+                <button
+                  aria-label="Close documentation navigation"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full text-[#59253e] transition-colors hover:bg-[#ffd9e1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#97425d]"
+                  onClick={() => setIsMobileSidebarOpen(false)}
+                  type="button"
+                >
+                  <CloseIcon />
+                </button>
               </div>
-            </aside>
-          </div>
-        ) : null}
+              <div className="min-h-0 flex-1">
+                <Sidebar onNavigate={() => setIsMobileSidebarOpen(false)} />
+              </div>
+            </div>
+          </aside>
+        </div>
 
-        <main className="min-w-0 flex-1 px-5 py-10 sm:px-8 sm:py-12 lg:px-12 xl:px-16">
+        <main
+          className="min-w-0 flex-1 px-5 py-10 sm:px-8 sm:py-12 lg:px-12 xl:px-16"
+          ref={mainContentRef}
+        >
           <div className="mx-auto w-full max-w-[1200px]">{children}</div>
         </main>
       </div>

@@ -11,6 +11,7 @@ import databaseMarkdown from "../content/06-database-and-migrations.md?raw";
 import apiMarkdown from "../content/07-full-backend-api-reference.md?raw";
 import architectureMarkdown from "../content/08-architecture-local-setup-and-deployment.md?raw";
 import testingMarkdown from "../content/09-testing-troubleshooting-and-maintenance.md?raw";
+import deploymentMarkdown from "../content/deployment.md?raw";
 
 export const docsRegistry = {
   "/features-and-roles": featuresAndRolesMarkdown,
@@ -25,5 +26,6 @@ export const docsRegistry = {
   "/database": databaseMarkdown,
   "/api": apiMarkdown,
   "/architecture": architectureMarkdown,
+  "/deployment": deploymentMarkdown,
   "/testing": testingMarkdown,
 };

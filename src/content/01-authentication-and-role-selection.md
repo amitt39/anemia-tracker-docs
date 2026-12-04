@@ -29,7 +29,7 @@ flowchart TD
 
 School Admins register with a school name, email address and password. The backend normalizes the email, validates the input and stores only a bcrypt password hash. Login compares the submitted password with that hash and returns a school-scoped JWT when the credentials are valid.
 
-Password requirements and registration form behavior are covered in the [School Admin Portal guide](./school-admin-portal-guide.md). This page focuses on the security boundary: the client never receives or stores a plaintext password.
+The client collects and submits the password during registration and login; plaintext passwords are not persistently stored or returned. Password requirements and registration form behavior are covered in the [School Admin Portal guide](./school-admin-portal-guide.md).
 
 ## Teacher Authentication
 
@@ -87,13 +87,13 @@ Logout removes the current role's values from AsyncStorage. It is local cleanup,
 
 ## Password Recovery
 
-The school password-recovery flow uses an email-delivered six-digit code and a separate reset authorization:
+School admin password recovery is implemented as a six-digit recovery-code flow using Resend for email delivery. Local development supports using a configured recovery code without sending email. The flow then uses a separate reset authorization:
 
 1. The backend creates a hashed recovery challenge that expires after five minutes and allows up to five incorrect attempts.
 2. Verification creates a one-time reset authorization valid for ten minutes.
 3. Password completion stores a new bcrypt hash, consumes the authorization and increments the school's `session_version`.
 
-In production, the reset authorization is sent through an `HttpOnly`, `SameSite=Strict`, `Secure` cookie. Non-production configurations may return a reset token for local testing. Production email delivery and cross-platform cookie behavior have not been verified end to end, so the configuration should not be described as production-proven.
+In production, the reset authorization is sent through an `HttpOnly`, `SameSite=Strict`, `Secure` cookie. Non-production configurations may return a reset token for local testing. The Resend adapter and recovery endpoints are implemented, but actual email delivery and the complete end-to-end password recovery process remain unverified, including cross-platform cookie behavior.
 
 Changing a password while signed in follows the same hashing and session-version rules and returns a replacement school JWT.
 
@@ -117,7 +117,7 @@ The Express middleware authenticates the bearer token, extracts the role and ide
 
 ## Security Controls
 
-- **Password hashing:** bcrypt is used for school and teacher passwords; plaintext passwords are not persisted.
+- **Password hashing:** bcrypt is used for school and teacher passwords.
 - **JWT validation:** Protected requests verify the signature and expiry, then re-check role and account state.
 - **OTP protection:** Codes are hashed for comparison, expire, limit failed attempts and are rate limited.
 - **Request rate limiting:** Login and OTP request limits reduce repeated credential and code attempts. The counters are process-local.
@@ -128,10 +128,15 @@ For endpoint contracts and detailed authorization findings, see the [Backend API
 
 ## Known Limitations
 
+> **Confirmed implementation limitations**
+>
 > - Real SMS-based parent OTP delivery is currently unavailable. Users will not receive an OTP on their mobile phones; local development can use the configured development OTP mechanism.
 > - Pending OTPs, cooldowns and rate-limit counters are stored in process memory. They are lost on restart and are not coordinated across multiple API instances.
 > - There is no refresh-token endpoint. After a seven-day JWT expires, the user must authenticate again.
-> - Logout is local-only for Teacher and Parent sessions; there is no general endpoint that revokes an arbitrary unexpired JWT.
+> - Logout only clears the local session for School Admin, Teacher and Parent; it does not generally revoke an unexpired JWT. Separately, school password changes and password resets increment `session_version` and invalidate previous school tokens.
+>
+> **Unverified behavior requiring further testing**
+>
 > - Root session restoration validates saved tokens with the API, but role selection can initially route based on token presence alone. Expired-session behavior should be tested across entry points.
-> - Production school password recovery, especially the cookie-based reset authorization across supported platforms, has not been verified end to end.
+> - Actual Resend email delivery and the complete end-to-end school password recovery process, especially cookie-based reset authorization across supported platforms, have not been verified.
 > - Some shared course and dose reads require further authorization review: certain teacher paths check school ownership without consistently checking current classroom assignment, and some parent dose paths may not recheck school-association revocation. These are source-reviewed concerns, not claims of a reproduced exploit.

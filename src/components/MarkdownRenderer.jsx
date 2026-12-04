@@ -46,15 +46,53 @@ function containsDiagramLanguage(node) {
     : false;
 }
 
+function getHeadingText(children) {
+  return Children.toArray(children)
+    .map((child) => {
+      if (typeof child === "string" || typeof child === "number") {
+        return String(child);
+      }
+
+      if (isValidElement(child)) {
+        return getHeadingText(child.props.children);
+      }
+
+      return "";
+    })
+    .join("");
+}
+
+function createHeadingId(children, headingCounts) {
+  const baseId =
+    getHeadingText(children)
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "section";
+  const occurrence = headingCounts.get(baseId) ?? 0;
+  headingCounts.set(baseId, occurrence + 1);
+
+  return occurrence === 0 ? baseId : `${baseId}-${occurrence + 1}`;
+}
+
 function createMarkdownComponents() {
+  const headingCounts = new Map();
+  const headingProps = (children) => ({
+    id: createHeadingId(children, headingCounts),
+  });
+
   return {
     h1: ({ children }) => (
-      <h1 className="mb-6 text-4xl font-semibold tracking-[-0.03em] text-[#59253e]">
+      <h1
+        {...headingProps(children)}
+        className="mb-6 text-4xl font-semibold tracking-[-0.03em] text-[#59253e]"
+      >
         {children}
       </h1>
     ),
     h2: ({ children }) => (
       <h2
+        {...headingProps(children)}
         className="mb-4 mt-12 text-2xl font-semibold tracking-[-0.02em] text-[#59253e] first:mt-0"
       >
         {children}
@@ -62,13 +100,17 @@ function createMarkdownComponents() {
     ),
     h3: ({ children }) => (
       <h3
+        {...headingProps(children)}
         className="mb-3 mt-8 text-xl font-semibold text-[#59253e]"
       >
         {children}
       </h3>
     ),
     h4: ({ children }) => (
-      <h4 className="mb-2 mt-6 text-lg font-semibold text-[#59253e]">
+      <h4
+        {...headingProps(children)}
+        className="mb-2 mt-6 text-lg font-semibold text-[#59253e]"
+      >
         {children}
       </h4>
     ),
@@ -117,8 +159,8 @@ function createMarkdownComponents() {
       </blockquote>
     ),
     table: ({ children }) => (
-      <div className="my-6 w-full overflow-x-auto rounded-[10px] border border-[#d5c2c7]">
-        <table className="min-w-full border-collapse text-left text-sm text-[#1c1c19]">
+      <div className="my-6 w-full max-w-full overflow-x-auto rounded-[10px] border border-[#d5c2c7]">
+        <table className="w-max min-w-full border-collapse text-left text-sm text-[#1c1c19]">
           {children}
         </table>
       </div>
@@ -127,12 +169,12 @@ function createMarkdownComponents() {
       <thead className="bg-[#f6f3ee] text-[#59253e]">{children}</thead>
     ),
     th: ({ children }) => (
-      <th className="border-b border-[#d5c2c7] px-4 py-3 font-semibold">
+      <th className="whitespace-normal break-words [overflow-wrap:anywhere] border-b border-[#d5c2c7] px-4 py-3 font-semibold">
         {children}
       </th>
     ),
     td: ({ children }) => (
-      <td className="border-b border-[#d5c2c7] px-4 py-3 align-top">
+      <td className="whitespace-normal break-words [overflow-wrap:anywhere] border-b border-[#d5c2c7] px-4 py-3 align-top">
         {children}
       </td>
     ),
