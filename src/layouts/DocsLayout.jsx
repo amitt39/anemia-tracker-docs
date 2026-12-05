@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { useLocation } from "react-router";
+import { useLocation, useNavigationType } from "react-router";
 import Navbar from "../components/Navbar.jsx";
 import Sidebar from "../components/Sidebar.jsx";
 
 const SIDEBAR_WIDTH = 300;
+const SEARCH_HEADING_GAP = 15;
 
 function getHashTargetId(hash) {
   const encodedId = hash.slice(1);
@@ -54,6 +55,11 @@ function CloseIcon() {
 
 export default function DocsLayout({ children }) {
   const location = useLocation();
+  const navigationType = useNavigationType();
+  const searchNavigationKey =
+    navigationType === "PUSH" && location.state?.fromDocumentationSearch
+      ? location.key
+      : null;
   const mainContentRef = useRef(null);
   const previousRouteRef = useRef(null);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
@@ -63,7 +69,7 @@ export default function DocsLayout({ children }) {
     const routeKey = `${location.pathname}${location.search}`;
     const routeChanged = previousRouteRef.current !== routeKey;
 
-    if (!routeChanged) {
+    if (!routeChanged && !searchNavigationKey) {
       return undefined;
     }
 
@@ -75,16 +81,38 @@ export default function DocsLayout({ children }) {
         const targetId = getHashTargetId(location.hash);
         const target = document.getElementById(targetId);
         if (target) {
-          target.scrollIntoView({
-            behavior: "instant",
-            block: "start",
-          });
-          settleTimerId = window.setTimeout(() => {
-            document.getElementById(targetId)?.scrollIntoView({
+          function scrollToTarget() {
+            if (searchNavigationKey) {
+              const navbarHeight =
+                document.querySelector(".docs-navbar")?.offsetHeight ?? 0;
+              const scrollMargin = Number.parseFloat(
+                getComputedStyle(target).scrollMarginTop,
+              );
+              const offset = Math.max(
+                navbarHeight + SEARCH_HEADING_GAP,
+                scrollMargin || 0,
+              );
+              window.scrollTo({
+                behavior: "instant",
+                top: window.scrollY + target.getBoundingClientRect().top - offset,
+              });
+              return;
+            }
+
+            target.scrollIntoView({
               behavior: "instant",
               block: "start",
             });
-          }, 750);
+          }
+
+          scrollToTarget();
+          if (routeChanged) {
+            settleTimerId = window.setTimeout(() => {
+              if (target.isConnected && window.location.hash === location.hash) {
+                scrollToTarget();
+              }
+            }, 750);
+          }
           return;
         }
       }
@@ -109,7 +137,7 @@ export default function DocsLayout({ children }) {
         window.clearTimeout(settleTimerId);
       }
     };
-  }, [location.hash, location.pathname, location.search]);
+  }, [location.hash, location.pathname, location.search, searchNavigationKey]);
 
   useEffect(() => {
     if (!isMobileSidebarOpen) {
@@ -154,7 +182,10 @@ export default function DocsLayout({ children }) {
               inert={isSidebarCollapsed ? true : undefined}
               id="desktop-documentation-sidebar"
             >
-              <Sidebar />
+              <Sidebar
+                isCollapsed={isSidebarCollapsed}
+                searchNavigationKey={searchNavigationKey}
+              />
             </div>
 
             <button
@@ -188,7 +219,7 @@ export default function DocsLayout({ children }) {
 
           <aside
             aria-label="Mobile documentation navigation"
-            className="grain-surface absolute inset-y-0 left-0 w-[min(86vw,320px)] border-r border-[#d5c2c7] bg-[#fcf9f4] shadow-[8px_0_30px_rgba(28,28,25,0.16)]"
+            className="grain-surface absolute! inset-y-0 left-0 w-[min(86vw,320px)] border-r border-[#d5c2c7] bg-[#fcf9f4] shadow-[8px_0_30px_rgba(28,28,25,0.16)]"
             id="mobile-documentation-sidebar"
           >
             <div className="relative z-10 flex h-full flex-col">
@@ -206,7 +237,10 @@ export default function DocsLayout({ children }) {
                 </button>
               </div>
               <div className="min-h-0 flex-1">
-                <Sidebar onNavigate={() => setIsMobileSidebarOpen(false)} />
+                <Sidebar
+                  onNavigate={() => setIsMobileSidebarOpen(false)}
+                  searchNavigationKey={searchNavigationKey}
+                />
               </div>
             </div>
           </aside>

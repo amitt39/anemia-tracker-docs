@@ -1,6 +1,9 @@
+import Breadcrumb from "../components/Breadcrumb.jsx";
+
 export default function PlaceholderPage({ title }) {
   return (
     <article>
+      <Breadcrumb />
       <h1 className="text-4xl font-semibold tracking-[-0.03em] text-[#59253e]">
         {title}
       </h1>

@@ -1,4 +1,11 @@
-import { useEffect, useId, useState } from "react";
+import { useId } from "react";
+import DiagramFrame from "./DiagramFrame.jsx";
+import {
+  DIAGRAM_TOKENS,
+  getDiagramIdPrefix,
+  hexToRgba,
+  usePrefersReducedMotion,
+} from "./diagramSystem.js";
 
 const palette = {
   admin: {
@@ -51,31 +58,8 @@ const palette = {
   },
 };
 
-const nodeWidth = 178;
-const nodeHeight = 116;
-
-const workflowStyles = `
-.application-workflow-diagram .application-workflow-beam {
-  animation: application-workflow-beam-travel 8s linear infinite;
-  stroke-dasharray: 2 10;
-}
-
-@keyframes application-workflow-beam-travel {
-  to {
-    stroke-dashoffset: -48;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .application-workflow-diagram .application-workflow-beam {
-    animation: none;
-  }
-}
-`;
-
-function getIdPrefix(id) {
-  return `application-workflow-${id.replace(/[^a-zA-Z0-9_-]/g, "")}`;
-}
+const nodeWidth = DIAGRAM_TOKENS.node.width;
+const nodeHeight = DIAGRAM_TOKENS.node.height;
 
 function getWorkflowStyle(styleName) {
   return palette[styleName] ?? palette.neutral;
@@ -108,20 +92,20 @@ function WorkflowNode({
         fill={colors.fill}
         fillOpacity={colors.fillOpacity}
         height={nodeHeight}
-        rx="16"
-        ry="16"
+        rx={DIAGRAM_TOKENS.node.radius}
+        ry={DIAGRAM_TOKENS.node.radius}
         stroke={colors.stroke}
-        strokeDasharray="1 6"
+        strokeDasharray={DIAGRAM_TOKENS.node.borderDash}
         strokeLinecap="round"
-        strokeWidth="1.25"
+        strokeWidth={DIAGRAM_TOKENS.node.borderWidth}
         width={nodeWidth}
       />
       <text
         fill={colors.text}
         fontFamily="Atkinson Hyperlegible Next, sans-serif"
-        fontSize="9"
-        fontWeight="700"
-        letterSpacing="1.25"
+        fontSize={DIAGRAM_TOKENS.type.categorySize}
+        fontWeight={DIAGRAM_TOKENS.type.categoryWeight}
+        letterSpacing={DIAGRAM_TOKENS.type.categoryTracking}
         x="20"
         y="24"
       >
@@ -130,8 +114,8 @@ function WorkflowNode({
       <text
         fill={colors.text}
         fontFamily="Atkinson Hyperlegible Next, sans-serif"
-        fontSize="17"
-        fontWeight="700"
+        fontSize={DIAGRAM_TOKENS.type.titleSize}
+        fontWeight={DIAGRAM_TOKENS.type.titleWeight}
         x="20"
         y="53"
       >
@@ -144,8 +128,8 @@ function WorkflowNode({
       <text
         fill={colors.text}
         fontFamily="Atkinson Hyperlegible Next, sans-serif"
-        fontSize="12"
-        fontWeight="500"
+        fontSize={DIAGRAM_TOKENS.type.descriptionSize}
+        fontWeight={DIAGRAM_TOKENS.type.descriptionWeight}
         x="20"
         y="93"
       >
@@ -159,15 +143,6 @@ function WorkflowNode({
   );
 }
 
-function hexToRgba(hex, opacity) {
-  const value = hex.replace("#", "");
-  const red = Number.parseInt(value.slice(0, 2), 16);
-  const green = Number.parseInt(value.slice(2, 4), 16);
-  const blue = Number.parseInt(value.slice(4, 6), 16);
-
-  return `rgba(${red}, ${green}, ${blue}, ${opacity})`;
-}
-
 function WorkflowHtmlNode({ category, descriptionLines, style, titleLines, x, y }) {
   const colors = getWorkflowStyle(style);
 
@@ -177,8 +152,8 @@ function WorkflowHtmlNode({ category, descriptionLines, style, titleLines, x, y 
       role="group"
       style={{
         backgroundColor: hexToRgba(colors.fill, colors.fillOpacity),
-        border: `1.25px dotted ${colors.stroke}`,
-        borderRadius: "16px",
+        border: `${DIAGRAM_TOKENS.node.borderWidth}px dotted ${colors.stroke}`,
+        borderRadius: `${DIAGRAM_TOKENS.node.radius}px`,
         boxSizing: "border-box",
         color: colors.text,
         fontFamily: "Atkinson Hyperlegible Next, sans-serif",
@@ -191,8 +166,8 @@ function WorkflowHtmlNode({ category, descriptionLines, style, titleLines, x, y 
     >
       <span
         style={{
-          fontSize: "9px",
-          fontWeight: 700,
+          fontSize: `${DIAGRAM_TOKENS.type.categorySize}px`,
+          fontWeight: DIAGRAM_TOKENS.type.categoryWeight,
           left: "20px",
           letterSpacing: "1.25px",
           lineHeight: "11px",
@@ -205,8 +180,8 @@ function WorkflowHtmlNode({ category, descriptionLines, style, titleLines, x, y 
       </span>
       <span
         style={{
-          fontSize: "17px",
-          fontWeight: 700,
+          fontSize: `${DIAGRAM_TOKENS.type.titleSize}px`,
+          fontWeight: DIAGRAM_TOKENS.type.titleWeight,
           left: "20px",
           lineHeight: "20px",
           position: "absolute",
@@ -221,8 +196,8 @@ function WorkflowHtmlNode({ category, descriptionLines, style, titleLines, x, y 
       </span>
       <span
         style={{
-          fontSize: "12px",
-          fontWeight: 500,
+          fontSize: `${DIAGRAM_TOKENS.type.descriptionSize}px`,
+          fontWeight: DIAGRAM_TOKENS.type.descriptionWeight,
           left: "20px",
           lineHeight: "17px",
           position: "absolute",
@@ -237,22 +212,6 @@ function WorkflowHtmlNode({ category, descriptionLines, style, titleLines, x, y 
       </span>
     </div>
   );
-}
-
-function usePrefersReducedMotion() {
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
-
-  useEffect(() => {
-    const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const updatePreference = () => setPrefersReducedMotion(mediaQuery.matches);
-
-    updatePreference();
-    mediaQuery.addEventListener("change", updatePreference);
-
-    return () => mediaQuery.removeEventListener("change", updatePreference);
-  }, []);
-
-  return prefersReducedMotion;
 }
 
 function createCubicConnector(start, end) {
@@ -273,12 +232,12 @@ function getSetupConnectorPaths(nodes) {
   return [
     {
       begin: 0.1,
-      duration: 1.8,
+      duration: DIAGRAM_TOKENS.connector.animationSeconds,
       d: `M ${getNodeEdgeCenter(owner, "right").x} ${getNodeEdgeCenter(owner, "right").y} L ${getNodeEdgeCenter(school, "left").x} ${getNodeEdgeCenter(school, "left").y}`,
     },
     {
       begin: 0.7,
-      duration: 2.2,
+      duration: DIAGRAM_TOKENS.connector.animationSeconds,
       d: createCubicConnector(
         getNodeEdgeCenter(school, "right"),
         getNodeEdgeCenter(teacher, "left"),
@@ -286,7 +245,7 @@ function getSetupConnectorPaths(nodes) {
     },
     {
       begin: 1.1,
-      duration: 2.2,
+      duration: DIAGRAM_TOKENS.connector.animationSeconds,
       d: createCubicConnector(
         getNodeEdgeCenter(school, "right"),
         getNodeEdgeCenter(classroom, "left"),
@@ -294,7 +253,7 @@ function getSetupConnectorPaths(nodes) {
     },
     {
       begin: 1.6,
-      duration: 1.9,
+      duration: DIAGRAM_TOKENS.connector.animationSeconds,
       d: createCubicConnector(
         getNodeEdgeCenter(teacher, "right"),
         mergePoint,
@@ -302,7 +261,7 @@ function getSetupConnectorPaths(nodes) {
     },
     {
       begin: 2.1,
-      duration: 1.9,
+      duration: DIAGRAM_TOKENS.connector.animationSeconds,
       d: createCubicConnector(
         getNodeEdgeCenter(classroom, "right"),
         mergePoint,
@@ -310,17 +269,17 @@ function getSetupConnectorPaths(nodes) {
     },
     {
       begin: 2.6,
-      duration: 1.4,
+      duration: DIAGRAM_TOKENS.connector.animationSeconds,
       d: `M ${mergePoint.x} ${mergePoint.y} L ${assignmentLeft.x} ${assignmentLeft.y}`,
     },
     {
       begin: 0.9,
-      duration: 1.8,
+      duration: DIAGRAM_TOKENS.connector.animationSeconds,
       d: `M ${getNodeEdgeCenter(assignment, "right").x} ${getNodeEdgeCenter(assignment, "right").y} L ${getNodeEdgeCenter(students, "left").x} ${getNodeEdgeCenter(students, "left").y}`,
     },
     {
       begin: 1.4,
-      duration: 1.8,
+      duration: DIAGRAM_TOKENS.connector.animationSeconds,
       d: `M ${getNodeEdgeCenter(students, "right").x} ${getNodeEdgeCenter(students, "right").y} L ${getNodeEdgeCenter(access, "left").x} ${getNodeEdgeCenter(access, "left").y}`,
     },
   ];
@@ -342,23 +301,25 @@ function SetupConnectorLayer({ definition }) {
     >
       {connectorPaths.map(({ d }, index) => (
         <path
+          className="diagram-connector-base"
           d={d}
           key={`setup-connector-${index}`}
           fill="none"
-          stroke="#97425d"
+          stroke={DIAGRAM_TOKENS.colors.connector}
           strokeLinecap="round"
           strokeOpacity="0.4"
-          strokeWidth="1.25"
+          strokeWidth={DIAGRAM_TOKENS.connector.width}
           vectorEffect="non-scaling-stroke"
         />
       ))}
       {!prefersReducedMotion
         ? connectorPaths.map(({ begin, d, duration }, index) => (
             <circle
-              fill="#97425d"
+              className="diagram-particle"
+              fill={DIAGRAM_TOKENS.colors.connector}
               key={`setup-particle-${index}`}
               opacity="0.95"
-              r="3.2"
+              r={DIAGRAM_TOKENS.connector.particleSize}
             >
               <animateMotion
                 begin={`${begin}s`}
@@ -375,16 +336,15 @@ function SetupConnectorLayer({ definition }) {
 
 function SetupWorkflowDiagram({ definition }) {
   return (
-    <div
-      aria-label="School setup and student enrollment workflow diagram"
-      className="application-workflow-diagram my-8 w-full max-w-full overflow-x-auto"
-      role="img"
+    <DiagramFrame
+      className="application-workflow-diagram"
+      label="School setup and student enrollment workflow diagram"
     >
       <div
         style={{
           height: `${definition.height}px`,
           margin: "0 auto",
-          minWidth: "920px",
+          minWidth: `${Math.min(definition.width, 920)}px`,
           position: "relative",
           width: `${definition.width}px`,
         }}
@@ -394,39 +354,45 @@ function SetupWorkflowDiagram({ definition }) {
           <WorkflowHtmlNode key={`${node.titleLines.join("-")}-${index}`} {...node} />
         ))}
       </div>
-    </div>
+    </DiagramFrame>
   );
 }
 
 function WorkflowConnection({
-  animatedMarker = true,
   d,
-  id,
+  index,
   markerId,
+  prefersReducedMotion,
   showMarker = true,
 }) {
   return (
     <g aria-hidden="true" fill="none" pointerEvents="none">
       <path
+        className="diagram-connector-base"
         d={d}
         markerEnd={showMarker ? `url(#${markerId})` : undefined}
         opacity="0.24"
-        stroke="#97425d"
+        stroke={DIAGRAM_TOKENS.colors.connector}
         strokeLinecap="round"
-        strokeWidth="1.25"
+        strokeWidth={DIAGRAM_TOKENS.connector.width}
         vectorEffect="non-scaling-stroke"
       />
-      <path
-        className="application-workflow-beam"
-        d={d}
-        id={id}
-        markerEnd={animatedMarker ? `url(#${markerId})` : undefined}
-        opacity="0.86"
-        stroke="#97425d"
-        strokeLinecap="round"
-        strokeWidth="1.7"
-        vectorEffect="non-scaling-stroke"
-      />
+      {!prefersReducedMotion ? (
+        <circle
+          className="diagram-particle"
+          fill={DIAGRAM_TOKENS.colors.connector}
+          opacity="0.95"
+          pointerEvents="none"
+          r={DIAGRAM_TOKENS.connector.particleSize}
+        >
+          <animateMotion
+            begin={`${index * 0.16}s`}
+            dur={`${DIAGRAM_TOKENS.connector.animationSeconds}s`}
+            path={d}
+            repeatCount="indefinite"
+          />
+        </circle>
+      ) : null}
     </g>
   );
 }
@@ -789,12 +755,13 @@ function isApplicationWorkflowChart(chart) {
 
 function ApplicationWorkflowDiagram({ chart }) {
   const reactId = useId();
-  const idPrefix = getIdPrefix(reactId);
+  const prefersReducedMotion = usePrefersReducedMotion();
+  const idPrefix = getDiagramIdPrefix("application-workflow", reactId);
   const markerId = `${idPrefix}-arrow`;
   const titleId = `${idPrefix}-title`;
   const descriptionId = `${idPrefix}-description`;
   const isSetupDiagram = chart.includes("Teacher access enabled");
-  const arrowColor = "#97425d";
+  const arrowColor = DIAGRAM_TOKENS.colors.connector;
   const definition = getDiagramDefinition(chart);
 
   if (!definition) {
@@ -806,11 +773,13 @@ function ApplicationWorkflowDiagram({ chart }) {
   }
 
   return (
-    <div className="application-workflow-diagram my-8 w-full max-w-full overflow-x-auto">
-      <style>{workflowStyles}</style>
+    <DiagramFrame
+      className="application-workflow-diagram"
+      label="Application workflow diagram"
+    >
       <svg
         aria-labelledby={`${titleId} ${descriptionId}`}
-        className="mx-auto block h-auto max-w-none"
+        className="diagram-svg mx-auto block h-auto max-w-none"
         role="img"
         style={{ minWidth: `${Math.min(definition.width, 920)}px`, width: "100%" }}
         viewBox={`0 0 ${definition.width} ${definition.height}`}
@@ -838,9 +807,10 @@ function ApplicationWorkflowDiagram({ chart }) {
         {definition.connections.map((connection, index) => (
           <WorkflowConnection
             d={typeof connection === "string" ? connection : connection.d}
-            id={`${idPrefix}-connection-${index}`}
+            index={index}
             key={`${typeof connection === "string" ? connection : connection.d}-${index}`}
             markerId={markerId}
+            prefersReducedMotion={prefersReducedMotion}
             showMarker={
               typeof connection === "string" ? true : connection.showMarker
             }
@@ -851,7 +821,7 @@ function ApplicationWorkflowDiagram({ chart }) {
           <WorkflowNode key={`${node.titleLines.join("-")}-${index}`} {...node} />
         ))}
       </svg>
-    </div>
+    </DiagramFrame>
   );
 }
 

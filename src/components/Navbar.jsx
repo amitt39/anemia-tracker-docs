@@ -1,25 +1,6 @@
-import { useEffect, useRef } from "react";
+import SearchDialog from "./SearchDialog.jsx";
 
 const githubUrl = "https://github.com/amitt39/anemia-tracker-app";
-
-function SearchIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      className="h-[18px] w-[18px]"
-      fill="none"
-      viewBox="0 0 24 24"
-    >
-      <path
-        d="m21 21-4.35-4.35m1.35-5.15a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth="1.7"
-      />
-    </svg>
-  );
-}
 
 function GitHubIcon() {
   return (
@@ -71,30 +52,6 @@ function CloseIcon() {
 }
 
 export default function Navbar({ isMobileSidebarOpen, onMobileMenuToggle }) {
-  const searchInputRef = useRef(null);
-
-  useEffect(() => {
-    function handleKeyboardShortcut(event) {
-      if (
-        (event.ctrlKey || event.metaKey) &&
-        event.key.toLowerCase() === "k"
-      ) {
-        event.preventDefault();
-        searchInputRef.current?.focus();
-      }
-
-      if (
-        event.key === "Escape" &&
-        document.activeElement === searchInputRef.current
-      ) {
-        searchInputRef.current.blur();
-      }
-    }
-
-    window.addEventListener("keydown", handleKeyboardShortcut);
-    return () => window.removeEventListener("keydown", handleKeyboardShortcut);
-  }, []);
-
   return (
     <nav
       aria-label="Main navigation"
@@ -124,26 +81,9 @@ export default function Navbar({ isMobileSidebarOpen, onMobileMenuToggle }) {
         </a>
 
         <div className="col-span-3 row-start-2 w-full lg:col-span-1 lg:col-start-2 lg:row-start-1">
-          <label className="sr-only" htmlFor="documentation-search">
-            Search documentation
-          </label>
-          <div className="relative">
-            <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-[#514348]/75">
-              <SearchIcon />
-            </span>
-            <input
-              ref={searchInputRef}
-              aria-keyshortcuts="Control+K"
-              className="h-11 w-full rounded-[10px] border border-[#d5c2c7] bg-[#f6f3ee] pl-11 pr-[78px] font-sans text-[15px] text-[#1c1c19] outline-none transition duration-200 placeholder:text-[#514348]/70 hover:border-[#97425d]/55 focus:border-[#97425d] focus:ring-2 focus:ring-[#97425d]/20"
-              id="documentation-search"
-              name="documentation-search"
-              placeholder="Search documentation..."
-              type="search"
-            />
-            <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded-[5px] border border-[#d5c2c7] bg-[#ebe8e3] px-2 py-1 font-sans text-[11px] font-medium tracking-[0.04em] text-[#514348]">
-              Ctrl + K
-            </kbd>
-          </div>
+          <SearchDialog
+            onNavigate={isMobileSidebarOpen ? onMobileMenuToggle : undefined}
+          />
         </div>
 
         <a

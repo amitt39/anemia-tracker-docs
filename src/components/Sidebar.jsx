@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { NavLink, useLocation } from "react-router";
 import { navigationGroups } from "../data/navigation.js";
+import { revealInScrollContainer } from "../utils/revealInScrollContainer.js";
 
 function ChevronIcon({ isOpen }) {
   return (
@@ -33,15 +34,23 @@ function itemMatchesPath(item, pathname) {
 }
 
 function getInitialOpenItems(pathname) {
-  return navigationGroups.reduce((openItems, group) => {
-    group.items.forEach((item) => {
-      if (item.children?.length && itemMatchesPath(item, pathname)) {
-        openItems[item.path] = true;
+  const openItems = {};
+
+  function collectOpenItems(items) {
+    items.forEach((item) => {
+      if (item.children?.length) {
+        if (itemMatchesPath(item, pathname)) {
+          openItems[item.path] = true;
+        }
+
+        collectOpenItems(item.children);
       }
     });
+  }
 
-    return openItems;
-  }, {});
+  navigationGroups.forEach((group) => collectOpenItems(group.items));
+
+  return openItems;
 }
 
 function SidebarItem({
@@ -52,7 +61,7 @@ function SidebarItem({
   setOpenItems,
 }) {
   const hasChildren = Boolean(item.children?.length);
-  const isOpen = hasChildren && openItems[item.path];
+  const isOpen = hasChildren ? Boolean(openItems[item.path]) : false;
   const isActive = item.path === pathname;
   const itemListId = getItemId(item.path);
 
@@ -114,16 +123,93 @@ function SidebarItem({
   );
 }
 
-export default function Sidebar({ onNavigate }) {
-  const location = useLocation();
-  const [openItems, setOpenItems] = useState(() =>
-    getInitialOpenItems(location.pathname),
-  );
+export default function Sidebar({ isCollapsed, onNavigate, searchNavigationKey }) {
+  const { pathname } = useLocation();
+  const sidebarRef = useRef(null);
+  const revealedSearchKeyRef = useRef(null);
+  const [lastSearchNavigationKey, setLastSearchNavigationKey] = useState(null);
+  const [openItemsByPath, setOpenItemsByPath] = useState({});
+  const activeOpenItems = useMemo(() => getInitialOpenItems(pathname), [pathname]);
+  const openItems = {
+    ...activeOpenItems,
+    ...openItemsByPath[pathname],
+  };
+
+  // A search can revisit a page whose parent group was manually collapsed.
+  if (searchNavigationKey && lastSearchNavigationKey !== searchNavigationKey) {
+    setLastSearchNavigationKey(searchNavigationKey);
+
+    if (Object.keys(activeOpenItems).some((path) => !openItems[path])) {
+      setOpenItemsByPath({
+        ...openItemsByPath,
+        [pathname]: { ...openItemsByPath[pathname], ...activeOpenItems },
+      });
+    }
+  }
+
+  useLayoutEffect(() => {
+    if (
+      !searchNavigationKey ||
+      revealedSearchKeyRef.current === searchNavigationKey
+    ) {
+      return;
+    }
+
+    const sidebar = sidebarRef.current;
+    if (isCollapsed || !sidebar?.clientHeight) {
+      return;
+    }
+
+    function revealActiveLink() {
+      const activeLink = sidebar.querySelector('a[aria-current="page"]');
+      if (activeLink) {
+        revealInScrollContainer(sidebar, activeLink);
+        revealedSearchKeyRef.current = searchNavigationKey;
+      }
+    }
+
+    // Reopening the desktop sidebar wraps link text until it reaches full width.
+    const widthTransition = sidebar.closest("aside")?.getAnimations().find(
+      (animation) => animation.transitionProperty === "width",
+    );
+    if (!widthTransition) {
+      revealActiveLink();
+      return;
+    }
+
+    let cancelled = false;
+    widthTransition.finished.then(() => {
+      if (!cancelled) {
+        revealActiveLink();
+      }
+    }, () => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isCollapsed, searchNavigationKey]);
+
+  function setOpenItems(updater) {
+    setOpenItemsByPath((currentItemsByPath) => {
+      const currentItems = {
+        ...activeOpenItems,
+        ...currentItemsByPath[pathname],
+      };
+      const nextItems =
+        typeof updater === "function" ? updater(currentItems) : updater;
+
+      return {
+        ...currentItemsByPath,
+        [pathname]: nextItems,
+      };
+    });
+  }
 
   return (
     <nav
       aria-label="Documentation navigation"
       className="scrollbar-styled relative z-10 h-full overscroll-contain overflow-y-auto px-5 py-7"
+      ref={sidebarRef}
     >
       <div className="space-y-6">
         {navigationGroups.map((group, index) => (
@@ -146,7 +232,7 @@ export default function Sidebar({ onNavigate }) {
                   key={item.path}
                   onNavigate={onNavigate}
                   openItems={openItems}
-                  pathname={location.pathname}
+                  pathname={pathname}
                   setOpenItems={setOpenItems}
                 />
               ))}

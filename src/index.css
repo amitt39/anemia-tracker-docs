@@ -10,6 +10,12 @@ html {
   scroll-behavior: smooth;
   scrollbar-color: #b29aa4 #f6f3ee;
   scrollbar-width: thin;
+  scrollbar-gutter: stable;
+}
+
+html:has(#documentation-search-dialog[open]) {
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 
 /* Keep page, sidebar, table, and code scrollbars consistent with the UI. */
@@ -50,6 +56,7 @@ html {
 }
 
 .docs-navbar {
+  overflow: visible;
   position: sticky;
   top: 0;
 }
@@ -93,4 +100,234 @@ body {
 
 #root {
   min-height: 100vh;
+}
+
+:root {
+  --diagram-ink: #1c1c19;
+  --diagram-canvas: #f6f3ee;
+  --diagram-page: #fcf9f4;
+  --diagram-border: #d5c2c7;
+  --diagram-connector: #97425d;
+  --diagram-admin: #59253e;
+  --diagram-teacher: #ffd9e1;
+  --diagram-parent: #c7eadc;
+  --diagram-monitoring: #1d3d33;
+  --diagram-node-radius: 16px;
+  --diagram-node-border-width: 1.25px;
+  --diagram-node-padding: 20px;
+  --diagram-connector-width: 1.25px;
+  --diagram-beam-width: 1.75px;
+  --diagram-animation-speed: 2s;
+  --diagram-particle-size: 3.2px;
+}
+
+/* Shared visual language for every documentation diagram. */
+.diagram-frame {
+  box-sizing: border-box;
+  max-width: 100%;
+  position: relative;
+}
+
+.diagram-viewport {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding: 0;
+  scrollbar-color: #b29aa4 var(--diagram-canvas);
+}
+
+.diagram-viewport > svg,
+.diagram-viewport > div > svg {
+  display: block;
+  margin-inline: auto;
+}
+
+.diagram-svg text,
+.diagram-mermaid text {
+  font-family: "Atkinson Hyperlegible Next", sans-serif;
+}
+
+.diagram-mermaid {
+  min-width: 720px;
+}
+
+.diagram-mermaid > svg {
+  height: auto;
+  max-width: none;
+  min-width: 720px;
+  overflow: visible;
+}
+
+.diagram-mermaid .node rect,
+.diagram-mermaid .node polygon,
+.diagram-mermaid .node circle,
+.diagram-mermaid .node ellipse,
+.diagram-mermaid .actor,
+.diagram-mermaid .entityBox,
+.diagram-mermaid .stateGroup rect {
+  stroke: var(--diagram-connector) !important;
+  stroke-dasharray: 1 6;
+  stroke-linecap: round;
+  stroke-width: var(--diagram-node-border-width) !important;
+}
+
+.diagram-mermaid .actor,
+.diagram-mermaid .entityBox {
+  rx: var(--diagram-node-radius);
+  ry: var(--diagram-node-radius);
+}
+
+.diagram-mermaid .node rect,
+.diagram-mermaid .node polygon,
+.diagram-mermaid .node circle,
+.diagram-mermaid .node ellipse,
+.diagram-mermaid .stateGroup rect {
+  rx: var(--diagram-node-radius);
+}
+
+.diagram-mermaid .label,
+.diagram-mermaid .nodeLabel,
+.diagram-mermaid .edgeLabel,
+.diagram-mermaid .messageText,
+.diagram-mermaid .noteText,
+.diagram-mermaid .entityLabel,
+.diagram-mermaid .stateLabel,
+.diagram-mermaid .relationshipLabel {
+  color: var(--diagram-ink) !important;
+  font-family: "Atkinson Hyperlegible Next", sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 500;
+}
+
+.diagram-mermaid .nodeLabel,
+.diagram-mermaid .entityLabel,
+.diagram-mermaid .stateLabel,
+.diagram-mermaid .actorText {
+  fill: var(--diagram-ink) !important;
+  font-size: 17px !important;
+  font-weight: 700 !important;
+}
+
+.diagram-mermaid .edgeLabel,
+.diagram-mermaid .messageText,
+.diagram-mermaid .noteText,
+.diagram-mermaid .relationshipLabel {
+  font-size: 12px !important;
+  font-weight: 500 !important;
+}
+
+.diagram-mermaid .edgeLabel rect,
+.diagram-mermaid .labelBkg,
+.diagram-mermaid .note {
+  fill: var(--diagram-page) !important;
+  stroke: var(--diagram-border) !important;
+}
+
+.diagram-mermaid .cluster rect,
+.diagram-mermaid .loopLine,
+.diagram-mermaid .activation0,
+.diagram-mermaid .activation1,
+.diagram-mermaid .activation2 {
+  fill: var(--diagram-page) !important;
+  stroke: var(--diagram-border) !important;
+}
+
+.diagram-mermaid .cluster-label,
+.diagram-mermaid .loopText,
+.diagram-mermaid .actor > text {
+  fill: var(--diagram-admin) !important;
+  font-size: 13px !important;
+  font-weight: 700;
+}
+
+.diagram-mermaid .diagram-node-admin rect,
+.diagram-mermaid .diagram-node-admin polygon,
+.diagram-mermaid .diagram-node-admin circle,
+.diagram-mermaid .diagram-node-admin ellipse,
+.diagram-mermaid .diagram-node-admin.actor,
+.diagram-mermaid .diagram-node-admin.entityBox,
+.diagram-mermaid .diagram-node-admin .entityBox,
+.diagram-mermaid .diagram-node-admin .stateGroup rect {
+  fill: color-mix(in srgb, var(--diagram-admin) 8%, var(--diagram-page)) !important;
+  stroke: var(--diagram-admin) !important;
+}
+
+.diagram-mermaid .diagram-node-teacher rect,
+.diagram-mermaid .diagram-node-teacher polygon,
+.diagram-mermaid .diagram-node-teacher circle,
+.diagram-mermaid .diagram-node-teacher ellipse,
+.diagram-mermaid .diagram-node-teacher.actor,
+.diagram-mermaid .diagram-node-teacher.entityBox,
+.diagram-mermaid .diagram-node-teacher .entityBox,
+.diagram-mermaid .diagram-node-teacher .stateGroup rect {
+  fill: color-mix(in srgb, var(--diagram-teacher) 72%, var(--diagram-page)) !important;
+  stroke: var(--diagram-admin) !important;
+}
+
+.diagram-mermaid .diagram-node-parent rect,
+.diagram-mermaid .diagram-node-parent polygon,
+.diagram-mermaid .diagram-node-parent circle,
+.diagram-mermaid .diagram-node-parent ellipse,
+.diagram-mermaid .diagram-node-parent.actor,
+.diagram-mermaid .diagram-node-parent.entityBox,
+.diagram-mermaid .diagram-node-parent .entityBox,
+.diagram-mermaid .diagram-node-parent .stateGroup rect {
+  fill: color-mix(in srgb, var(--diagram-parent) 72%, var(--diagram-page)) !important;
+  stroke: var(--diagram-monitoring) !important;
+}
+
+.diagram-mermaid .diagram-node-neutral rect,
+.diagram-mermaid .diagram-node-neutral polygon,
+.diagram-mermaid .diagram-node-neutral circle,
+.diagram-mermaid .diagram-node-neutral ellipse,
+.diagram-mermaid .diagram-node-neutral.actor,
+.diagram-mermaid .diagram-node-neutral.entityBox,
+.diagram-mermaid .diagram-node-neutral .entityBox,
+.diagram-mermaid .diagram-node-neutral .stateGroup rect {
+  fill: color-mix(in srgb, var(--diagram-page) 92%, var(--diagram-border)) !important;
+  stroke: var(--diagram-connector) !important;
+}
+
+.diagram-mermaid .diagram-connector-base,
+.diagram-mermaid .diagram-connector-beam {
+  fill: none !important;
+  stroke: var(--diagram-connector) !important;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.diagram-mermaid .diagram-connector-base {
+  opacity: 0.3;
+  stroke-dasharray: none;
+  stroke-width: var(--diagram-connector-width) !important;
+}
+
+.diagram-mermaid .diagram-connector-beam {
+  animation: diagram-connector-travel var(--diagram-animation-speed) linear infinite;
+  opacity: 0.88;
+  stroke-dasharray: 2 10;
+  stroke-width: var(--diagram-beam-width) !important;
+}
+
+@keyframes diagram-connector-travel {
+  to {
+    stroke-dashoffset: -48;
+  }
+}
+
+@media (max-width: 767px) {
+  .diagram-viewport {
+    padding: 14px;
+  }
+
+  .diagram-mermaid,
+  .diagram-mermaid > svg {
+    min-width: 620px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .diagram-mermaid .diagram-connector-beam {
+    animation: none;
+  }
 }

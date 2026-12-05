@@ -1,4 +1,10 @@
 import { useId } from "react";
+import DiagramFrame from "./DiagramFrame.jsx";
+import {
+  DIAGRAM_TOKENS,
+  getDiagramIdPrefix,
+  usePrefersReducedMotion,
+} from "./diagramSystem.js";
 
 const nodes = [
   {
@@ -17,7 +23,7 @@ const nodes = [
     fillOpacity: 0.7,
     title: "Teacher",
     text: "#59253e",
-    x: 314,
+    x: 274,
   },
   {
     category: "Family access",
@@ -26,7 +32,7 @@ const nodes = [
     fillOpacity: 0.72,
     title: "Parent",
     text: "#1d3d33",
-    x: 596,
+    x: 516,
   },
   {
     category: "Progress review",
@@ -36,37 +42,14 @@ const nodes = [
     title: "Monitoring & Follow-up",
     titleLines: ["Monitoring &", "Follow-up"],
     text: "#1d3d33",
-    x: 878,
+    x: 758,
   },
 ];
 
-const nodeWidth = 224;
-const nodeHeight = 148;
-const nodeY = 104;
+const nodeWidth = DIAGRAM_TOKENS.node.width;
+const nodeHeight = DIAGRAM_TOKENS.node.height;
+const nodeY = 90;
 const pathY = nodeY + nodeHeight / 2;
-
-const workflowStyles = `
-.role-workflow-diagram .role-workflow-beam {
-  animation: role-workflow-beam-travel 8s linear infinite;
-  stroke-dasharray: 2 10;
-}
-
-@keyframes role-workflow-beam-travel {
-  to {
-    stroke-dashoffset: -48;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .role-workflow-diagram .role-workflow-beam {
-    animation: none;
-  }
-}
-`;
-
-function getIdPrefix(id) {
-  return `role-workflow-${id.replace(/[^a-zA-Z0-9_-]/g, "")}`;
-}
 
 function WorkflowNode({
   category,
@@ -78,8 +61,8 @@ function WorkflowNode({
   text,
   x,
 }) {
-  const titleY = nodeY + 64;
-  const descriptionY = nodeY + 110;
+  const titleY = nodeY + 53;
+  const descriptionY = nodeY + 93;
   const visibleTitleLines = titleLines ?? [title];
 
   return (
@@ -88,12 +71,12 @@ function WorkflowNode({
         fill={fill}
         fillOpacity={fillOpacity}
         height={nodeHeight}
-        rx="18"
-        ry="18"
+        rx={DIAGRAM_TOKENS.node.radius}
+        ry={DIAGRAM_TOKENS.node.radius}
         stroke={text}
-        strokeDasharray="1 6"
+        strokeDasharray={DIAGRAM_TOKENS.node.borderDash}
         strokeLinecap="round"
-        strokeWidth="1.25"
+        strokeWidth={DIAGRAM_TOKENS.node.borderWidth}
         width={nodeWidth}
         x={x}
         y={nodeY}
@@ -101,25 +84,29 @@ function WorkflowNode({
       <text
         fill={text}
         fontFamily="Atkinson Hyperlegible Next, sans-serif"
-        fontSize="10"
-        fontWeight="700"
-        letterSpacing="1.4"
+        fontSize={DIAGRAM_TOKENS.type.categorySize}
+        fontWeight={DIAGRAM_TOKENS.type.categoryWeight}
+        letterSpacing={DIAGRAM_TOKENS.type.categoryTracking}
         style={{ textTransform: "uppercase" }}
-        x={x + 22}
-        y={nodeY + 30}
+        x={x + DIAGRAM_TOKENS.node.padding}
+        y={nodeY + 24}
       >
         {category.toUpperCase()}
       </text>
       <text
         fill={text}
         fontFamily="Atkinson Hyperlegible Next, sans-serif"
-        fontSize="19"
-        fontWeight="700"
-        x={x + 22}
+        fontSize={DIAGRAM_TOKENS.type.titleSize}
+        fontWeight={DIAGRAM_TOKENS.type.titleWeight}
+        x={x + DIAGRAM_TOKENS.node.padding}
         y={titleY}
       >
         {visibleTitleLines.map((line, index) => (
-          <tspan key={line} dy={index === 0 ? 0 : 23} x={x + 22}>
+          <tspan
+            key={line}
+            dy={index === 0 ? 0 : 20}
+            x={x + DIAGRAM_TOKENS.node.padding}
+          >
             {line}
           </tspan>
         ))}
@@ -127,13 +114,17 @@ function WorkflowNode({
       <text
         fill={text}
         fontFamily="Atkinson Hyperlegible Next, sans-serif"
-        fontSize="13"
-        fontWeight="500"
-        x={x + 22}
+        fontSize={DIAGRAM_TOKENS.type.descriptionSize}
+        fontWeight={DIAGRAM_TOKENS.type.descriptionWeight}
+        x={x + DIAGRAM_TOKENS.node.padding}
         y={descriptionY}
       >
         {description.split(" · ").map((item, index) => (
-          <tspan key={item} dy={index === 0 ? 0 : 22} x={x + 22}>
+          <tspan
+            key={item}
+            dy={index === 0 ? 0 : 17}
+            x={x + DIAGRAM_TOKENS.node.padding}
+          >
             {item}
             {index === 0 ? " ·" : ""}
           </tspan>
@@ -143,7 +134,13 @@ function WorkflowNode({
   );
 }
 
-function WorkflowConnection({ fromX, id, markerId, toX }) {
+function WorkflowConnection({
+  fromX,
+  index,
+  markerId,
+  prefersReducedMotion,
+  toX,
+}) {
   const path = `M ${fromX} ${pathY} C ${fromX + 20} ${pathY}, ${toX - 20} ${pathY}, ${toX} ${pathY}`;
 
   return (
@@ -152,41 +149,50 @@ function WorkflowConnection({ fromX, id, markerId, toX }) {
         d={path}
         fill="none"
         markerEnd={`url(#${markerId})`}
+        className="diagram-connector-base"
         opacity="0.3"
-        stroke="#97425d"
+        stroke={DIAGRAM_TOKENS.colors.connector}
         strokeLinecap="round"
-        strokeWidth="1.25"
+        strokeWidth={DIAGRAM_TOKENS.connector.width}
       />
-      <path
-        className="role-workflow-beam"
-        d={path}
-        fill="none"
-        id={id}
-        markerEnd={`url(#${markerId})`}
-        opacity="0.9"
-        stroke="#97425d"
-        strokeLinecap="round"
-        strokeWidth="1.75"
-      />
+      {!prefersReducedMotion ? (
+        <circle
+          className="diagram-particle"
+          fill={DIAGRAM_TOKENS.colors.connector}
+          opacity="0.95"
+          pointerEvents="none"
+          r={DIAGRAM_TOKENS.connector.particleSize}
+        >
+          <animateMotion
+            begin={`${index * 0.18}s`}
+            dur={`${DIAGRAM_TOKENS.connector.animationSeconds}s`}
+            path={path}
+            repeatCount="indefinite"
+          />
+        </circle>
+      ) : null}
     </g>
   );
 }
 
 export default function RoleWorkflowDiagram() {
   const reactId = useId();
-  const idPrefix = getIdPrefix(reactId);
+  const prefersReducedMotion = usePrefersReducedMotion();
+  const idPrefix = getDiagramIdPrefix("role-workflow", reactId);
   const markerId = `${idPrefix}-arrow`;
   const titleId = `${idPrefix}-title`;
   const descriptionId = `${idPrefix}-description`;
 
   return (
-    <div className="role-workflow-diagram my-6 w-full max-w-full overflow-x-auto bg-transparent">
-      <style>{workflowStyles}</style>
+    <DiagramFrame
+      className="role-workflow-diagram"
+      label="How the roles work together"
+    >
       <svg
         aria-labelledby={`${titleId} ${descriptionId}`}
-        className="mx-auto block h-auto min-w-[860px] w-full max-w-[1134px]"
+        className="diagram-svg mx-auto block h-auto min-w-[720px] w-full max-w-[968px]"
         role="img"
-        viewBox="0 0 1134 356"
+        viewBox="0 0 968 300"
         xmlns="http://www.w3.org/2000/svg"
       >
         <title id={titleId}>How the roles work together</title>
@@ -205,26 +211,32 @@ export default function RoleWorkflowDiagram() {
             refY="4"
             viewBox="0 0 8 8"
           >
-            <path d="M 0 0 L 8 4 L 0 8 Z" fill="#97425d" />
+            <path
+              d="M 0 0 L 8 4 L 0 8 Z"
+              fill={DIAGRAM_TOKENS.colors.connector}
+            />
           </marker>
         </defs>
 
         <WorkflowConnection
           fromX={nodes[0].x + nodeWidth}
-          id={`${idPrefix}-admin-teacher`}
+          index={0}
           markerId={markerId}
+          prefersReducedMotion={prefersReducedMotion}
           toX={nodes[1].x}
         />
         <WorkflowConnection
           fromX={nodes[1].x + nodeWidth}
-          id={`${idPrefix}-teacher-parent`}
+          index={1}
           markerId={markerId}
+          prefersReducedMotion={prefersReducedMotion}
           toX={nodes[2].x}
         />
         <WorkflowConnection
           fromX={nodes[2].x + nodeWidth}
-          id={`${idPrefix}-parent-monitoring`}
+          index={2}
           markerId={markerId}
+          prefersReducedMotion={prefersReducedMotion}
           toX={nodes[3].x}
         />
 
@@ -232,6 +244,6 @@ export default function RoleWorkflowDiagram() {
           <WorkflowNode key={node.title} {...node} />
         ))}
       </svg>
-    </div>
+    </DiagramFrame>
   );
 }
