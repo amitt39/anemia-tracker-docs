@@ -3,6 +3,8 @@ import ReactMarkdown from "react-markdown";
 import { Link } from "react-router";
 import remarkGfm from "remark-gfm";
 import CopyableCodeBlock from "./CopyableCodeBlock.jsx";
+import DemoAccountCards from "./DemoAccountCards.jsx";
+import DemoStatsGrid from "./DemoStatsGrid.jsx";
 import MermaidDiagram from "./MermaidDiagram.jsx";
 import RoleWorkflowDiagram from "./RoleWorkflowDiagram.jsx";
 import { resolveMarkdownLink } from "../utils/markdownLinks.js";
@@ -48,7 +50,7 @@ function containsRenderedDiagram(node) {
   return Children.toArray(node.props?.children).some(containsRenderedDiagram);
 }
 
-function containsDiagramLanguage(node) {
+function containsSpecialBlockLanguage(node) {
   if (!node) {
     return false;
   }
@@ -62,13 +64,15 @@ function containsDiagramLanguage(node) {
 
   if (
     normalizedClassNames.includes("language-mermaid") ||
-    normalizedClassNames.includes("language-role-workflow")
+    normalizedClassNames.includes("language-role-workflow") ||
+    normalizedClassNames.includes("language-demo-accounts") ||
+    normalizedClassNames.includes("language-demo-stats")
   ) {
     return true;
   }
 
   return Array.isArray(node.children)
-    ? node.children.some(containsDiagramLanguage)
+    ? node.children.some(containsSpecialBlockLanguage)
     : false;
 }
 
@@ -149,8 +153,13 @@ function createMarkdownComponents(headingIdsByLine) {
     a: ({ href, children }) => {
       const isExternal = /^https?:\/\//i.test(href ?? "");
       const internalRoute = resolveMarkdownLink(href);
+      const isApkDownload =
+        href ===
+        "https://github.com/amitt39/anemia-tracker-app/releases/download/v1.0.0-preview/anemia-tracker-v1.0.0.apk";
       const className =
-        "font-medium text-[#59253e] underline decoration-[#97425d] underline-offset-4 transition-colors hover:text-[#743b55]";
+        isApkDownload
+          ? "my-3 inline-flex min-h-12 items-center justify-center rounded-[9px] bg-[#59253e] px-6 py-3 text-base font-semibold text-[#fcf9f4] no-underline shadow-sm transition-colors hover:bg-[#743b55] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#97425d] focus-visible:ring-offset-2 focus-visible:ring-offset-[#fcf9f4]"
+          : "font-medium text-[#59253e] underline decoration-[#97425d] underline-offset-4 transition-colors hover:text-[#743b55]";
 
       if (internalRoute) {
         return (
@@ -164,6 +173,7 @@ function createMarkdownComponents(headingIdsByLine) {
         <a
           className={className}
           href={href}
+          download={isApkDownload ? "anemia-tracker-v1.0.0.apk" : undefined}
           rel={isExternal ? "noopener noreferrer" : undefined}
           target={isExternal ? "_blank" : undefined}
         >
@@ -215,13 +225,14 @@ function createMarkdownComponents(headingIdsByLine) {
       </tr>
     ),
     pre: ({ children, node }) => {
-      if (containsDiagramLanguage(node) || containsRenderedDiagram(children)) {
+      if (containsSpecialBlockLanguage(node) || containsRenderedDiagram(children)) {
         return children;
       }
 
       return <CopyableCodeBlock>{children}</CopyableCodeBlock>;
     },
     code: ({ className, children, ...props }) => {
+      const language = className?.split(/\s+/);
       const isMermaid = className
         ?.split(/\s+/)
         .includes("language-mermaid");
@@ -231,6 +242,22 @@ function createMarkdownComponents(headingIdsByLine) {
 
       if (isRoleWorkflow) {
         return <RoleWorkflowDiagram />;
+      }
+
+      if (language?.includes("language-demo-accounts")) {
+        try {
+          return <DemoAccountCards accounts={JSON.parse(String(children))} />;
+        } catch {
+          return <code>{children}</code>;
+        }
+      }
+
+      if (language?.includes("language-demo-stats")) {
+        try {
+          return <DemoStatsGrid items={JSON.parse(String(children))} />;
+        } catch {
+          return <code>{children}</code>;
+        }
       }
 
       if (isMermaid) {

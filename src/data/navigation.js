@@ -4,6 +4,7 @@ export const navigationGroups = [
     items: [
       { label: "Introduction", path: "/" },
       { label: "Features & User Roles", path: "/features-and-roles" },
+      { label: "Try the Application", path: "/try-the-application" },
       {
         label: "Installation & Local Setup",
         path: "/installation",

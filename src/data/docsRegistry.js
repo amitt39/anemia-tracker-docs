@@ -1,6 +1,8 @@
 export const docsRegistry = {
   "/features-and-roles": () =>
     import("../content/features-and-roles.md?raw").then((module) => module.default),
+  "/try-the-application": () =>
+    import("../content/try-the-application.md?raw").then((module) => module.default),
   "/installation": () =>
     import("../content/installation.md?raw").then((module) => module.default),
   "/installation/windows": () =>
