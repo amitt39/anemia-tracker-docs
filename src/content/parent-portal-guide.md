@@ -1,6 +1,6 @@
 # Parent Portal
 
-The Parent Portal lets registered parents and guardians view their children's health records and report scheduled tablets. Parents can access only children and schools for which the required school association, child link, and phone verification checks are complete.
+The Parent Portal lets registered parents and guardians view their children's health records and report scheduled tablets. The dashboard lists children whose school association is active, child link is verified, and parent phone number has been verified.
 
 ## Getting Started
 
@@ -20,16 +20,16 @@ Parent login uses a six-digit one-time password (OTP).
 ### Request an OTP
 
 1. Choose the **Parent portal** role.
-2. Enter the registered Indian mobile number. A `+91` prefix is accepted.
+2. Enter the number in **Registered phone number**. A `+91` prefix is accepted.
 3. Choose **Send OTP**.
 4. Wait for the code-entry screen.
 
-The OTP expires after **five minutes**. Wait at least **60 seconds** before requesting another code; there is no separate **Resend OTP** button or countdown. A code is limited to five incorrect attempts. Use the latest code and enter exactly six digits.
+The OTP expires after **five minutes** and allows **five incorrect attempts**. To return to phone entry, choose **Use a different phone number**. If requesting another code for the same number, wait at least **60 seconds** before choosing **Send OTP** again.
 
 ### Known Limitations
 >
-> - Real SMS delivery is **not currently configured**, so parents will not receive OTPs on their mobile phones.
-> - OTP authentication currently works only through the configured local development mechanism. This is for local testing and does not provide real SMS-based login.
+> - Real SMS delivery is currently unavailable. The **OTP sent** banner confirms only that the app received a successful request response.
+> - For local web testing with development OTP enabled, use a synthetic parent account. The development code appears in the local `/parents/login/request-otp` response only. Find the `otp` field in your browser’s Network tab and enter it on the login screen.
 >
 ### Verify the OTP
 
@@ -37,7 +37,7 @@ The OTP expires after **five minutes**. Wait at least **60 seconds** before requ
 2. Choose **Verify OTP**.
 3. After successful verification, the dashboard opens.
 
-If the code is incorrect, expired, unavailable, or the number is not eligible, sign-in does not complete. To change the number, return to the phone-entry step and request a new code after the cooldown.
+An invalid or expired code may trigger **Your email or password is incorrect**. In the Parent Portal, check the phone number and latest six-digit code. Request a new code after the cooldown if needed.
 
 ## Dashboard
 
@@ -59,11 +59,11 @@ To switch children:
 >
 > - The first available child is selected automatically. If no verified child is available, the dashboard can still show pending school invitations or child-link requests.
 > - Pull down to refresh access requests and records.
-> - Use **Retry records** or an inline retry action when a section fails to load. A displayed zero may be incomplete when that section has a loading error.
+> - Use **Retry records** to reload the selected child's records when a section shows a loading error. A zero count alongside an error may be incomplete.
 >
 ## School Invitations
 
-School invitations give a parent access to a school association.
+A school invitation appears as pending when you sign in with the invited phone number.
 
 1. Open **School invitations** on the dashboard.
 2. Review the school name and invitation date.
@@ -71,41 +71,36 @@ School invitations give a parent access to a school association.
 
 ### Important Notes
 >
-> - Accepting an invitation creates a school association, but a separate child link and verification may still be required.
+> - **Accept** changes the pending school association to active. A separate verified child link is required before records appear.
 >
 ### Known Limitations
 >
 > - School invitations appear in the application only; SMS invitation notifications are not supported.
-> - A declined school invitation may not reappear if the school sends another invitation.
+> - Sending another invitation from the school leaves a declined invitation in the declined state.
 >
 ## Child Linking & Verification
 
-There are two ways a child can become available in the Parent Portal.
+Enrollment can link a child automatically. The invitation path requires a separate child-link request.
 
 ### Automatic linking during enrollment
 
-When a School Admin enrolls a student with your registered phone number, the application can create the school association and child link during enrollment.
-
-This path does not use a separate parent confirmation button; invitation-based linking follows the steps below.
+When a School Admin enrolls a student with your registered phone number, the school association becomes active and the child link starts as verified. Sign in and verify your phone with OTP to see the child on the dashboard.
 
 ### Invitation-based linking
 
-1. Accept the school's invitation, if one is pending.
-2. Open **Child link requests** when the school has created a pending request.
-3. Review the student, school, classroom, roll number, and relationship.
-4. Choose **Confirm**.
-5. Wait for the School Admin to complete school verification.
-6. Refresh the dashboard and select the child when the link becomes verified.
+1. Accept the school's invitation if it is pending.
+2. If a separate request appears under **Child link requests**, review the student, school, classroom, roll number, and relationship.
+3. Choose **Confirm** and wait for school verification.
+4. Pull down to refresh and select the child once the verified link appears under **Your children**.
 
 ### Important Notes
 >
-> - Automatic linking can occur when a School Admin enrolls a student with your registered phone number, but phone OTP verification is still required before the child appears.
-> - Invitation-based linking requires the school invitation to be accepted, the child link to be confirmed, and school verification to be completed.
+> - If no child-link request appears after accepting an invitation, contact your school. The invitation controls school access, while child verification controls access to the child's records.
 >
 ### Known Limitations
 >
-> - The School Admin interface cannot currently create the pending child-link request needed for some invitation-based links. See the [Application Workflow](./05-cross-role-end-to-end-workflows.md) and [Testing & Troubleshooting](./09-testing-troubleshooting-and-maintenance.md) pages for context.
-> - Declined child-link requests can reappear; declining does not reliably remove them permanently.
+> - The School Admin interface cannot currently create the separate pending child-link request. See [Application Workflow](./05-cross-role-end-to-end-workflows.md) for the incomplete invitation path.
+> - Choosing **Decline** leaves a child-link request pending, so it can reappear.
 >
 
 ## Viewing Health Records

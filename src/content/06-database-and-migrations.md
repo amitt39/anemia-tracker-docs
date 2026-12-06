@@ -33,9 +33,14 @@ The model is multi-school: schools own teachers and classrooms, classrooms conta
 ### School and class hierarchy
 
 ```mermaid
+---
+config:
+  themeCSS: ".nodeLabel { font-size: 17px !important; font-weight: 700 !important; }"
+---
 erDiagram
     SCHOOLS ||--o{ TEACHERS : employs
     SCHOOLS ||--o{ CLASSROOMS : has
+    SCHOOLS ||--o{ SCHOOL_PASSWORD_RESET_CHALLENGES : issues
     TEACHERS o|--o{ CLASSROOMS : assigned
     CLASSROOMS ||--o{ STUDENTS : enrolls
 ```
@@ -44,10 +49,15 @@ erDiagram
 - A teacher belongs to one school and can be assigned to multiple classrooms.
 - The composite foreign key on `classrooms(teacher_id, school_id)` references `teachers(teacher_id, school_id)`, preventing a classroom from assigning a teacher from another school.
 - A student belongs to one classroom at a time. The API can move a student between classrooms in the same school.
+- Each password-reset challenge references one school through `school_id`. A school can have multiple challenge rows over time, including consumed and expired rows.
 
 ### Screening and supplementation records
 
 ```mermaid
+---
+config:
+  themeCSS: ".nodeLabel { font-size: 17px !important; font-weight: 700 !important; }"
+---
 erDiagram
     STUDENTS ||--o{ HB_TESTS : has
     TEACHERS ||--o{ HB_TESTS : recorded_by
@@ -61,6 +71,10 @@ erDiagram
 ### Parent authorization and dose attribution
 
 ```mermaid
+---
+config:
+  themeCSS: ".nodeLabel { font-size: 17px !important; font-weight: 700 !important; }"
+---
 erDiagram
     SCHOOLS ||--o{ SCHOOL_PARENTS : invites
     PARENTS ||--o{ SCHOOL_PARENTS : belongs
@@ -138,12 +152,12 @@ Constraint: unique (`classroom_id`, `roll_number`). Roll numbers can repeat in d
 | --- | --- | --- | --- |
 | `parent_id` | `integer` | NOT NULL; primary key; sequence-generated | Shared parent identifier |
 | `phone_number` | `varchar(20)` | NOT NULL; unique | OTP login identity |
-| `expo_push_token` | `text` | Nullable; unique | Optional push-token field |
+| `expo_push_token` | `text` | Nullable; unique | Reserved push-token field with no current registration or delivery flow |
 | `phone_verified_at` | `timestamp without time zone` | Nullable | First successful OTP verification time |
 | `status` | `varchar(20)` | NOT NULL; default `active`; CHECK `active` or `inactive` | Parent account status |
 | `created_at` | `timestamp without time zone` | NOT NULL; default `now()` | Account creation time |
 
-PostgreSQL permits multiple `NULL` values in the unique `expo_push_token` column. Indian phone normalization and validation are API rules; the database only enforces the column type, length and raw-string uniqueness.
+PostgreSQL permits multiple `NULL` values in the unique `expo_push_token` column. The schema supports an `inactive` parent status, but the portals manage school-specific revocation through `school_parents` and expose no global parent-deactivation action. Indian phone normalization and validation are API rules. The database enforces the phone column's type, length and raw-string uniqueness.
 
 ### `student_parents`
 
@@ -235,7 +249,14 @@ status = 'taken'     → taken_at IS NOT NULL AND reported_by IS NOT NULL
 | `last_sent_at` | `timestamp without time zone` | NOT NULL; default `now()` | Delivery cooldown tracking |
 | `created_at` | `timestamp without time zone` | NOT NULL; default `now()` | Challenge creation time |
 
-Migration 003 adds indexes `school_password_reset_challenges_school_idx` on (`school_id`, `created_at DESC`) and `school_password_reset_challenges_expiry_idx` on (`expires_at`). Parent sign-in OTP state is process-local and is not stored in this table.
+Migration 003 adds two indexes for looking up challenges by school or expiry.
+
+```text
+school_password_reset_challenges_school_idx  (school_id, created_at DESC)
+school_password_reset_challenges_expiry_idx  (expires_at)
+```
+
+Parent sign-in OTP state is process-local and is not stored in this table.
 
 ## Data Integrity & Constraints
 
@@ -254,7 +275,7 @@ The database enforces required columns and defaults, primary and foreign keys, u
 
 ### API-enforced rules
 
-The API supplies rules that are intentionally not all represented in SQL: email and phone normalization, active-account checks, current school/classroom ownership, teacher assignment, the same-student Hb/course relationship, course-bound and weekly dose scheduling, meaningful approval transitions, contact-availability semantics and parent-link checks. Authentication and authorization details belong to [Authentication & Authorization](./01-authentication-and-role-selection.md); this page records only where database integrity depends on those application checks.
+The API normalizes emails and phones, checks that a course's reference Hb test belongs to the same student, validates contact availability on enrollment and checks that submitted dose dates fall within the course. The Teacher Portal generates the weekly dates. The scheduling API accepts any batch of valid, distinct dates within the course range and leaves completeness and cadence to the client. Role and link checks are covered in [Authentication & Authorization](./01-authentication-and-role-selection.md).
 
 ## Migrations
 
@@ -281,10 +302,10 @@ Migration 002 is data-bearing: pending child links are not given approval timest
 | Teacher creation or status change | Inserts or updates `teachers`; activity is stored in `is_active`. |
 | Classroom creation or assignment | Inserts or updates `classrooms`; assignment uses the optional teacher and school columns. |
 | Student enrollment | Inserts `students`; may also insert or update `parents`, `school_parents` and `student_parents` depending on contact and link state. |
-| Parent invitation and confirmation | Inserts or updates school membership and child-link rows, timestamps and status values. |
+| Parent invitation and confirmation | An invitation inserts or updates school membership. Child linking and confirmation update `student_parents` separately. |
 | Hb recording | Inserts one `hb_tests` row; repeated tests on the same date are allowed. |
 | Course creation | Inserts one `tablet_courses` row linked to a student and Hb test; it does not create doses automatically. |
-| Dose scheduling | Inserts `tablet_doses` rows in `scheduled` state, subject to unique course/date and paired-state constraints. |
+| Dose scheduling | A separate API request inserts the supplied `tablet_doses` rows in `scheduled` state, subject to unique course/date and paired-state constraints. |
 | Parent dose report | Updates a dose to `taken` and sets `taken_at` and `reported_by` to the reporting parent. |
 | Follow-up flag | Updates `students.is_flagged`; no Hb threshold automatically changes it. |
 | School password recovery | Persists a reset challenge; completion updates the school hash, increments `session_version` and consumes the challenge. |
@@ -305,7 +326,7 @@ Migration 002 is data-bearing: pending child links are not given approval timest
 | Follow-up queue | `students.is_flagged`, dose dates/status | Student is flagged **or** has an overdue scheduled dose |
 | Parent due/overdue/scheduled labels | Dose status/date | Parent UI uses the device’s local calendar date; report SQL uses database `CURRENT_DATE` |
 
-An overdue scheduled dose can later become taken; there is no persisted missed event or missed timestamp. A course schedule is generated by application logic, and the database stores the resulting dose rows rather than a schedule rule.
+An overdue scheduled dose can later become taken. The database stores individual dates and has no schedule rule or missed-event timestamp.
 
 ## Important Notes
 
@@ -319,8 +340,7 @@ An overdue scheduled dose can later become taken; there is no persisted missed e
 > - There is no migration runner or applied-version ledger. The API does not apply migrations at startup, so filename order and table inspection cannot by themselves prove the deployed schema version.
 > - `tablet_doses.reported_by` has a foreign key to `parents` only. Teacher dose actions cannot be attributed in the current schema without changing the model; this is an intentional structural boundary with a product limitation.
 > - `student_parents.status` supports only `pending` and `verified`. There is no durable `declined` state, and the current decline behavior can leave a link pending rather than recording a separate rejection.
-> - Several integrity rules depend on API validation: a course's Hb test must belong to the same student, contact-unavailable state must agree with enrollment/link behavior, phone and email values must be canonicalized, and grade/section text must follow UI rules.
-> - The database does not enforce course-bound or weekly dose dates, active parent-school membership for every dose mutation, or the semantic relationship between approval timestamps and status values.
+> - Cross-record integrity depends on application validation, including same-student Hb/course references, enrollment contact availability and the relationship between approval timestamps and link status. PostgreSQL also leaves course-date bounds to the API and weekly cadence to the frontend.
 > - There is no database audit history for flag changes, Hb edits, dose corrections or enrollment transitions, and no scheduled purge for expired password-reset challenge rows.
 > - No persisted `missed` dose status exists; missed reporting is date-derived and can change when a previously scheduled row is later marked taken.
 > - The checked-in foreign keys do not define cascading deletion or an archive model, so referenced records can block deletion and historical rows require an explicit retention policy.

@@ -1,5 +1,7 @@
 # Teacher Portal
 
+> **Retained source-analysis reference.** For current steps, see the [Teacher Portal guide](./teacher-portal-guide.md).
+
 This is documentation-ready source material for the **Teacher Portal**. The teacher's daily tasks, screen behavior, API contracts, validation, access limitations and implementation gaps are traced to the checked-in code. A visible heading does not necessarily mean the screen can perform the action itself; distinctions between **viewing records**, **recording Hb tests**, **creating supplementation schedules** and **reporting a dose taken** are explicit throughout.
 
 ## 1. Purpose and responsibilities

@@ -1,5 +1,7 @@
 # Parent Portal
 
+> **Retained source-analysis reference.** For current steps, see the [Parent Portal guide](./parent-portal-guide.md).
+
 The Parent Portal lets an eligible parent or guardian **sign in using their school-registered Indian mobile number, review school and child-link requests, see verified children's health records, and report scheduled tablets as taken**. It is not a student-registration, medical-diagnosis, prescription-management, or school-administration interface.
 
 This chapter distinguishes **what the UI says**, **what the API actually does**, and **what still needs verification**. Where the implementation has contradictory or unsafe behavior, the discrepancy is recorded as a source finding rather than presented as an intended feature.

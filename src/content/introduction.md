@@ -14,11 +14,8 @@ This project is intended as a practical space for learning across a web applicat
 
 ## What you will find here
 
-The documentation is organized into four areas:
-
-- Getting started with the project.
-- Guides for each user role and the complete application workflow.
-- Technical notes covering authentication, the database, the backend API, and deployment.
-- Maintenance notes for testing, troubleshooting, and known limitations.
-
-Use the sidebar to choose a topic. The remaining pages currently contain placeholders and will be expanded as the project documentation grows.
+- **Getting Started** covers features, roles, and local setup for Windows and Linux or WSL.
+- **User Guide** walks through the School Admin, Teacher, and Parent portals.
+- **Application Workflows** explains how work moves between the three roles.
+- **Technical Documentation** covers architecture, authentication, the database, and the backend API.
+- **Project Information** covers deployment, testing, and troubleshooting.

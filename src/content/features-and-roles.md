@@ -7,6 +7,8 @@ Anemia Tracker organizes school health work around three roles: School Admin, Te
 - **School and classroom management:** School Admins create classrooms, define grade and section details, and assign a primary teacher. Classrooms can remain unassigned while a school is being set up.
 - **Teacher and student management:** School Admins create, update, activate or deactivate teacher accounts, then enroll students and maintain their classroom records. Teachers work with the classrooms and students currently assigned to them.
 - **Parent–child linking and verification:** A student can be enrolled with a parent phone number, which creates the school association and verified child link used by the current enrollment path. A separate invitation and approval path is available in the backend, but parts of that flow are not fully exposed in the current user interface.
+- **Hb screening and tablet scheduling:** Teachers record hemoglobin (Hb) results for assigned students and can use an existing result to create a tablet course and schedule its doses.
+- **Dose reporting and monitoring:** Parents can report scheduled doses as taken for their linked children. Teachers review dose status for assigned students, and School Admins monitor school-wide records and follow-up.
 
 ### Known Limitations
 >

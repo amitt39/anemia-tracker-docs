@@ -44,7 +44,7 @@ source ~/.bashrc
 
 ## Step 5 — Install Node.js
 
-Install Node.js 24:
+Install Node.js 24 LTS:
 
 ```bash
 nvm install 24
@@ -53,15 +53,19 @@ node -v
 npm -v
 ```
 
-If Expo reports a compatibility problem, use the version supported by the project's Expo SDK.
+Check that Node.js is **24.3.0 or later within 24.x**. If you already use Node.js 22 LTS, **22.13.0 or later within 22.x** also works with the pinned dependencies.
 
 ## Step 6 — Install PostgreSQL
 
+Install a current patched PostgreSQL 17 release. If Ubuntu does not offer `postgresql-17`, follow the [PostgreSQL Apt repository setup](https://www.postgresql.org/download/linux/ubuntu/#apt) first.
+
 ```bash
-sudo apt install -y postgresql postgresql-contrib
+sudo apt install -y postgresql-17 postgresql-client-17
 sudo service postgresql start
 psql --version
 ```
+
+The schema dump uses `\restrict` and `\unrestrict`, which PostgreSQL 17 added to `psql` in [17.6](https://www.postgresql.org/docs/17/release-17-6.html). Update the client before proceeding if it is older.
 
 Start PostgreSQL before starting the backend, including after a system restart.
 
@@ -70,19 +74,19 @@ Start PostgreSQL before starting the backend, including after a system restart.
 ```bash
 git clone https://github.com/amitt39/anemia-tracker-app.git
 cd anemia-tracker-app
+git switch --detach edd63cc61ac5890bb7d9d915ab0a8f8b83783302
 ```
 
 Run subsequent project commands from this folder unless noted otherwise.
 
 ## Step 8 — Install project dependencies
 
+Install each package from its own lockfile, running these commands from the application repository root:
+
 ```bash
-npm ci
 npm --prefix anemia-tracker-api ci
 npm --prefix anemia-tracker ci
 ```
-
-The root `npm ci` command assumes the checkout has a root package manifest and lockfile. If it does not, run the two package-specific commands instead.
 
 ## Step 9 — Create the local database and user
 
@@ -196,13 +200,14 @@ Open the URL shown by Expo.
 
 ## Step 17 — Check the backend health endpoint
 
-Check the API health endpoint:
+Check process liveness and database connectivity:
 
 ```bash
-curl http://localhost:3000/health
+curl --fail-with-body http://localhost:3000/health
+curl --fail-with-body http://localhost:3000/ready
 ```
 
-The API should return a healthy response.
+Both requests should return HTTP `200`. `/health` checks that the API process responds. `/ready` checks the database connection. Use Step 19 to verify an application operation that depends on the installed schema.
 
 ## Step 18 — Run backend tests
 
@@ -217,9 +222,9 @@ Some authentication tests require a dedicated test database and may be skipped w
 
 ## Step 19 — Test the application
 
-1. Open the frontend URL.
-2. If demo data is installed, test a demo login.
-3. Verify frontend, API, and database operations.
+1. Open the frontend URL printed by Expo.
+2. Choose **Register Your School** to create a synthetic school account on the local database, or use **School Admin Login** with a seeded demo school account.
+3. From the dashboard, open **Classroom Directory** and confirm it loads. An empty list is expected for a new school.
 
 ## Important Notes
 

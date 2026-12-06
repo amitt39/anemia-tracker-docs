@@ -7,6 +7,10 @@ Anemia Tracker uses a three-tier architecture: an Expo client, an Express API an
 The Expo frontend serves School Admin, Teacher and Parent experiences. It sends JSON requests to the Express backend, which validates access, applies business rules and reads or writes PostgreSQL data through the `pg` connection pool.
 
 ```mermaid
+---
+config:
+  themeCSS: ".nodeLabel { font-size: 17px !important; font-weight: 700 !important; }"
+---
 flowchart TB
     subgraph Clients["Expo client — web / Android / iOS"]
       UI["Expo Router screens"]
@@ -28,7 +32,7 @@ flowchart TB
 | PostgreSQL | Persistent schools, users, classrooms, students, health records, courses and doses |
 | External delivery services | OTP or recovery-message delivery when provider credentials and service configuration are available |
 
-The frontend and backend are separate applications in the repository. Authentication and role boundaries are enforced by the backend; see [Authentication & Authorization](./01-authentication-and-role-selection.md) for the identity model.
+The frontend and backend are separate applications in the repository. The API is the access-control boundary. The [Authentication & Authorization reference](./01-authentication-and-role-selection.md) describes its checks and route-specific exceptions.
 
 ## Technology Stack
 
@@ -46,7 +50,7 @@ The frontend and backend are separate applications in the repository. Authentica
 
 ## Project Structure
 
-The important repository areas are:
+The repository separates the Expo client from the API and SQL files.
 
 ```text
 anemia-tracker-app/
@@ -56,6 +60,9 @@ anemia-tracker-app/
 │   ├── app.json
 │   ├── src/
 │   │   ├── app/                    # Expo Router screens and layouts
+│   │   │   ├── _layout.tsx         # Root navigation layout
+│   │   │   ├── index.tsx           # Home and session restoration
+│   │   │   ├── role-selection.tsx  # Workspace selector
 │   │   │   ├── school/
 │   │   │   ├── teacher/
 │   │   │   └── parent/
@@ -72,23 +79,17 @@ anemia-tracker-app/
 
 ## Frontend Architecture
 
-Expo Router maps files under `src/app` to screens and nested layouts. School Admin, Teacher and Parent screens have separate route groups, while shared components keep repeated interface patterns consistent.
+Expo Router maps `anemia-tracker/src/app` to screens. The `school`, `teacher` and `parent` directories are URL segments with nested layouts, so `school/login.jsx` maps to `/school/login`. Dynamic filenames such as `school/students/[student_id].jsx` map to record-detail routes. The legacy `/login` and `/dashboard` routes redirect to `/`, and `/register` redirects to `/school/register`.
 
-The frontend uses small API wrapper modules instead of connecting to PostgreSQL directly. School and Parent requests are grouped in the school API wrapper; Teacher requests and teacher session helpers are grouped separately. The wrappers add the configured API base URL, JSON headers and bearer token where required.
+`school-api.js` wraps School Admin and Parent requests. `teacher-api.js` wraps Teacher requests and session helpers. Both use the base URL from `api-config.js`, send JSON headers and attach bearer tokens for protected calls.
 
-Session values are stored locally with AsyncStorage. On startup, the app checks stored role sessions and asks the backend to validate them before restoring a protected screen. The backend remains authoritative if a token is expired, revoked or no longer matches the user's role or school.
+Forms provide immediate feedback before sending a request. For example, the teacher-creation form checks email format and requires an eight-character password. The API checks the teacher email's length and requires a nonempty password. Browser or native form checks do not replace API validation. [Authentication & Authorization](./01-authentication-and-role-selection.md#jwt-session-management) covers the AsyncStorage sessions and the different checks on home and role selection.
 
 ## Backend Architecture
 
 The Express application initializes configuration, CORS, JSON parsing, the PostgreSQL pool, rate limits and authentication middleware before registering request handlers. Startup checks the database connection before the server begins accepting requests.
 
-Requests pass through these responsibilities:
-
-1. Parse the request and validate its input.
-2. Authenticate the bearer token when the route is protected.
-3. Check role, school ownership and resource scope.
-4. Apply business rules and execute parameterized PostgreSQL queries.
-5. Return a JSON response with an appropriate HTTP status.
+Express parses JSON before dispatch. Protected routes verify the bearer token, then apply the account and resource checks defined for that route. Handlers validate fields and apply business rules before issuing parameterized queries. PostgreSQL enforces the schema constraints when a write reaches the database.
 
 The API exposes process and database readiness checks, but it does not automatically apply database migrations during startup. Endpoint contracts and route-specific authorization details are documented in the [Backend API Reference](./07-full-backend-api-reference.md).
 
@@ -100,7 +101,7 @@ The base schema and incremental migrations together define the current relationa
 
 ## Request & Response Flow
 
-The normal request path is:
+A protected request passes from the Expo screen to the API and database.
 
 ```mermaid
 sequenceDiagram
@@ -110,7 +111,7 @@ sequenceDiagram
     participant P as PostgreSQL
     U->>E: Open a role screen
     E->>A: Bearer JWT + JSON request
-    A->>A: Validate token, role and scope
+    A->>A: Apply route auth and input checks
     A->>P: Parameterized query
     P-->>A: Rows or constraint error
     A-->>E: HTTP status + JSON
@@ -121,18 +122,18 @@ The frontend handles presentation and loading/error states. The backend owns acc
 
 ## Environment Configuration
 
-The two applications use separate configuration responsibilities:
+The frontend and backend read separate configuration.
 
 | Area | Configuration | Visibility |
 | --- | --- | --- |
-| Frontend | `EXPO_PUBLIC_API_URL` selects the Express API base URL | Public; bundled into the client |
+| Frontend | `EXPO_PUBLIC_API_URL` selects the API base URL. If unset or empty, `api-config.js` falls back to `http://localhost:3000`. | Public and bundled into the client |
 | Backend | `DATABASE_URL`, `JWT_SECRET`, `CORS_ORIGINS` and server behavior flags | Server-side configuration |
 | Delivery providers | Twilio and Resend credentials, sender settings and provider selection | Server-side secrets and provider configuration |
 
 ### Important Notes
 
 > - Never place database passwords, JWT secrets, Twilio credentials or Resend keys in `EXPO_PUBLIC_` variables.
-> - The frontend API URL is selected at build time; changing backend settings does not rewrite an already-built client bundle.
+> - Set `EXPO_PUBLIC_API_URL` before starting Expo or building the client. The fallback points to the client's own host, so a phone or emulator needs a URL that can reach the development API. A deployed client needs the hosted API URL.
 > - Local installation and platform-specific environment setup are documented in [Installation & Local Setup](./installation.md).
 
 ## Known Limitations

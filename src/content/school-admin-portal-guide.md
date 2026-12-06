@@ -5,13 +5,17 @@ The School Admin Portal is the school-wide workspace for setting up teachers, cl
 ## Getting Started
 
 1. Register a school or sign in with an existing School Admin account.
-2. Create teacher accounts and share their temporary credentials securely.
+2. Create teacher accounts and share their initial passwords securely.
 3. Create classrooms and assign active teachers where appropriate.
 4. Enroll students into their classrooms.
 5. Set up parent access when a parent phone number is available.
 6. Use Health Reports and Tablet Monitoring to review progress and follow-up needs.
 
-If a session expires, sign in again. For authentication and account access, see [Authentication & Role Selection](./01-authentication-and-role-selection.md). For the complete role handoff, see [Application Workflow](./05-cross-role-end-to-end-workflows.md).
+If a session expires, sign in again. For the complete role handoff, see [Application Workflow](./05-cross-role-end-to-end-workflows.md).
+
+To recover a school password, choose **Forgot password?** on **Admin Login**. Use **Send Reset Code**, then **Verify Code** and **Reset Password**. Sign in again with the new password.
+
+Recovery uses Resend when configured. Live email delivery and the full reset flow remain unverified. See [Password Recovery](./01-authentication-and-role-selection.md#password-recovery) for local testing details.
 
 ## Dashboard
 
@@ -37,7 +41,7 @@ Teacher Management shows all teachers in the school and whether each account is 
 ### Add a teacher
 
 1. Open **Teacher Roster** and choose **Add teacher**.
-2. Enter the teacher's first name, last name, email, and temporary password.
+2. Enter the teacher's first name, last name, email, and an initial password in the **Temporary password** field.
 3. Use a valid email address and a password of at least eight characters.
 4. Choose **Create teacher account**.
 
@@ -45,12 +49,12 @@ Teacher Management shows all teachers in the school and whether each account is 
 >
 > - Teacher names can contain up to 50 characters.
 > - Teacher email addresses must be unique within the school.
-> - Share temporary login credentials securely.
+> - Share the initial password securely. The teacher uses it to sign in without a first-login password change prompt.
 >
 ### Known Limitations
 >
 > - Automated teacher invitation emails are not supported.
-> - Teacher password reset functionality is not available.
+> - The portals have no teacher password reset control. Maintainers can use the interactive [teacher password utility](./09-testing-troubleshooting-and-maintenance.md#maintenance) for active teacher accounts in non-production. Earlier teacher sessions can remain valid after this reset.
 >
 ### Edit or change access
 
@@ -111,7 +115,8 @@ Roll numbers must be unique within the selected classroom. Student names are req
 
 ### Important Notes
 >
-> School Admins can view Hb records and tablet schedules. Recording Hb results is the teacher's responsibility, while reporting tablet consumption is the parent's responsibility.
+> - School Admins can view Hb records and tablet schedules. Teachers record Hb results, and parents report tablet consumption.
+> - An empty Hb, course, or dose section can also indicate a loading failure. Cross-check **Health Reports** or **Tablet Monitoring** before concluding there are no records.
 >
 ### Known Limitations
 >
@@ -124,14 +129,14 @@ Parent Management shows school associations and child links grouped by parent. U
 
 ### Parent access from enrollment
 
-When a student is enrolled with a parent phone number, the school association and child link can be created as verified. The parent must still sign in with that number and complete phone OTP verification before the child appears in the Parent Portal.
+When a student is enrolled with a parent phone number, the school association becomes active and the child link is created as verified. The parent still needs to sign in with that number and complete phone OTP verification.
 
 ### Invite and confirm a parent
 
 1. Open **Parent connections** and choose **Invite parent**.
-2. Enter the parent's valid Indian mobile number and send the invitation.
-3. The parent signs in, verifies the phone with OTP, and accepts the school invitation.
-4. Confirm an eligible pending child link after the parent accepts it.
+2. Enter the parent's valid Indian mobile number and choose **Send invitation**.
+3. The parent signs in and accepts the pending invitation to activate school access.
+4. If a separate child-link request exists and the parent has accepted it, choose **Confirm student link**.
 
 ### Known Limitations
 >
@@ -144,7 +149,7 @@ When a student is enrolled with a parent phone number, the school association an
 2. Choose **Revoke**.
 3. Confirm the revocation.
 
-Revocation removes the parent's normal access to the school's verified children, but does not delete the parent account or historical relationship records.
+Revocation hides the school's linked children from the parent's dashboard and preserves the account and link history. The dose-reporting path omits the school association check, so reporting access after revocation still needs verification. Enrolling a student with the same parent phone number can reactivate the school association.
 
 ## Health Reports
 
@@ -206,8 +211,10 @@ The school name is required and can be up to 100 characters. Use a valid email a
 
 1. Open **Password & security** and choose **Change password**.
 2. Enter the current password, a new password of at least eight characters, and the confirmation.
-3. Submit the change.
+3. Choose **Update password**.
+
+A successful password change keeps this session signed in with a replacement token. Both password change and password recovery invalidate earlier School Admin sessions.
 
 ### Sign out
 
-Choose **Sign Out** to clear the current school session and return to the School Admin login screen.
+Choose **Sign out of School Admin** to clear the local school session and return to **Admin Login**.

@@ -15,8 +15,8 @@ To sign in:
 
 1. Open **Teacher Login** from the role-selection screen.
 2. Enter your email address and password.
-3. If the same email is used at more than one school, enter the supplied **School ID**.
-4. Choose **Sign in**.
+3. Choose **Sign in**.
+4. If sign-in reports multiple active accounts for your email, enter the **School ID** and try again. Your administrator can find the ID in **School Profile**.
 
 ### Important Notes
 >
@@ -136,10 +136,9 @@ Dose Monitoring is read-only for teachers. It shows schedules created for studen
 
 ### Review doses from a student profile
 
-1. Open a student's profile and expand a tablet course.
-2. Review the taken-dose count and scheduled dates.
-3. Use the status labels **Taken**, **Due today**, **Overdue**, or **Scheduled** to understand each dose.
-4. Select the related student or course details when more context is needed.
+1. Open an assigned student's profile and scroll to **Tablet Supplementation Courses**.
+2. Review each course card for its date range and taken-dose count. The dose rows appear directly in the card.
+3. Check each scheduled date and its status, such as **Taken**, **Due today**, **Overdue**, or **Scheduled**.
 
 ### Use the Tablet Doses list
 

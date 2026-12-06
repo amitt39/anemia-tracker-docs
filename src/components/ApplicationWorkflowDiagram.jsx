@@ -223,66 +223,23 @@ function createCubicConnector(start, end) {
 function getSetupConnectorPaths(nodes) {
   const [owner, school, teacher, classroom, assignment, students, access] =
     nodes;
-  const assignmentLeft = getNodeEdgeCenter(assignment, "left");
-  const mergePoint = {
-    x: assignmentLeft.x - 20,
-    y: assignmentLeft.y,
-  };
-
   return [
-    {
-      begin: 0.1,
-      duration: DIAGRAM_TOKENS.connector.animationSeconds,
-      d: `M ${getNodeEdgeCenter(owner, "right").x} ${getNodeEdgeCenter(owner, "right").y} L ${getNodeEdgeCenter(school, "left").x} ${getNodeEdgeCenter(school, "left").y}`,
-    },
-    {
-      begin: 0.7,
-      duration: DIAGRAM_TOKENS.connector.animationSeconds,
-      d: createCubicConnector(
-        getNodeEdgeCenter(school, "right"),
-        getNodeEdgeCenter(teacher, "left"),
-      ),
-    },
-    {
-      begin: 1.1,
-      duration: DIAGRAM_TOKENS.connector.animationSeconds,
-      d: createCubicConnector(
-        getNodeEdgeCenter(school, "right"),
-        getNodeEdgeCenter(classroom, "left"),
-      ),
-    },
-    {
-      begin: 1.6,
-      duration: DIAGRAM_TOKENS.connector.animationSeconds,
-      d: createCubicConnector(
-        getNodeEdgeCenter(teacher, "right"),
-        mergePoint,
-      ),
-    },
-    {
-      begin: 2.1,
-      duration: DIAGRAM_TOKENS.connector.animationSeconds,
-      d: createCubicConnector(
-        getNodeEdgeCenter(classroom, "right"),
-        mergePoint,
-      ),
-    },
-    {
-      begin: 2.6,
-      duration: DIAGRAM_TOKENS.connector.animationSeconds,
-      d: `M ${mergePoint.x} ${mergePoint.y} L ${assignmentLeft.x} ${assignmentLeft.y}`,
-    },
-    {
-      begin: 0.9,
-      duration: DIAGRAM_TOKENS.connector.animationSeconds,
-      d: `M ${getNodeEdgeCenter(assignment, "right").x} ${getNodeEdgeCenter(assignment, "right").y} L ${getNodeEdgeCenter(students, "left").x} ${getNodeEdgeCenter(students, "left").y}`,
-    },
-    {
-      begin: 1.4,
-      duration: DIAGRAM_TOKENS.connector.animationSeconds,
-      d: `M ${getNodeEdgeCenter(students, "right").x} ${getNodeEdgeCenter(students, "right").y} L ${getNodeEdgeCenter(access, "left").x} ${getNodeEdgeCenter(access, "left").y}`,
-    },
-  ];
+    [owner, school, 0.1],
+    [school, teacher, 0.7],
+    [school, classroom, 1.1],
+    [teacher, assignment, 1.6],
+    [classroom, assignment, 2.1],
+    [classroom, students, 0.9],
+    [assignment, access, 2.6],
+    [students, access, 1.4],
+  ].map(([from, to, begin]) => ({
+    begin,
+    duration: DIAGRAM_TOKENS.connector.animationSeconds,
+    d: createCubicConnector(
+      getNodeEdgeCenter(from, "right"),
+      getNodeEdgeCenter(to, "left"),
+    ),
+  }));
 }
 
 function SetupConnectorLayer({ definition }) {
@@ -437,27 +394,27 @@ function SetupDiagram() {
       style: "adminAction",
       titleLines: ["Assign teacher", "to classroom"],
       x: 725,
-      y: 164,
+      y: 12,
     },
     {
       category: "Admin action",
-      descriptionLines: ["Classroom roster"],
+      descriptionLines: ["Phone + relationship", "or contact unavailable"],
       style: "adminAction",
       titleLines: ["Enroll students"],
-      x: 960,
-      y: 164,
+      x: 725,
+      y: 316,
     },
     {
       category: "Teacher outcome",
       descriptionLines: ["Assigned students"],
       style: "teacherOutcome",
       titleLines: ["Teacher access", "enabled"],
-      x: 1195,
+      x: 960,
       y: 164,
     },
   ];
 
-  return { height: 456, nodes, width: 1390 };
+  return { height: 456, nodes, width: 1158 };
 }
 
 function ParentOnboardingDiagram() {
@@ -472,7 +429,7 @@ function ParentOnboardingDiagram() {
     },
     {
       category: "Automatic path",
-      descriptionLines: ["Registered phone"],
+      descriptionLines: ["Phone + relationship"],
       style: "admin",
       titleLines: ["Enroll student", "with phone"],
       x: 250,
@@ -480,7 +437,7 @@ function ParentOnboardingDiagram() {
     },
     {
       category: "Automatic path",
-      descriptionLines: ["During enrollment"],
+      descriptionLines: ["Active school link", "Verified child link"],
       style: "parent",
       titleLines: ["Automatic", "child link"],
       x: 450,
@@ -495,8 +452,8 @@ function ParentOnboardingDiagram() {
       y: 80,
     },
     {
-      category: "Shared outcome",
-      descriptionLines: ["Verified access"],
+      category: "Access requires",
+      descriptionLines: ["Active parent + school", "Verified phone + link"],
       style: "parent",
       titleLines: ["Parent accesses", "child records"],
       x: 1280,
@@ -504,7 +461,7 @@ function ParentOnboardingDiagram() {
     },
     {
       category: "Invitation path",
-      descriptionLines: ["In-app invitation"],
+      descriptionLines: ["In-app · pending"],
       style: "admin",
       titleLines: ["Send school", "invitation"],
       x: 250,
@@ -512,7 +469,7 @@ function ParentOnboardingDiagram() {
     },
     {
       category: "Invitation path",
-      descriptionLines: ["Parent action"],
+      descriptionLines: ["After phone sign-in", "Activates school link"],
       style: "parent",
       titleLines: ["Accept", "invitation"],
       x: 450,
@@ -520,7 +477,7 @@ function ParentOnboardingDiagram() {
     },
     {
       category: "Invitation path",
-      descriptionLines: ["Pending request"],
+      descriptionLines: ["API only · pending"],
       style: "neutral",
       titleLines: ["Child-link", "request"],
       x: 650,
@@ -528,7 +485,7 @@ function ParentOnboardingDiagram() {
     },
     {
       category: "Invitation path",
-      descriptionLines: ["Parent action"],
+      descriptionLines: ["Existing pending link"],
       style: "parent",
       titleLines: ["Parent confirms", "child link"],
       x: 850,
@@ -536,7 +493,7 @@ function ParentOnboardingDiagram() {
     },
     {
       category: "Invitation path",
-      descriptionLines: ["School action"],
+      descriptionLines: ["After parent confirms"],
       style: "admin",
       titleLines: ["School verifies", "link"],
       x: 1050,
@@ -580,7 +537,7 @@ function HbSupplementationDiagram() {
     },
     {
       category: "Step 2",
-      descriptionLines: ["Existing result"],
+      descriptionLines: ["Same student"],
       style: "neutral",
       titleLines: ["Select reference", "Hb test"],
       x: 412,
@@ -588,7 +545,7 @@ function HbSupplementationDiagram() {
     },
     {
       category: "Step 3",
-      descriptionLines: ["Teacher-initiated"],
+      descriptionLines: ["API saves course"],
       style: "teacher",
       titleLines: ["Create tablet", "course"],
       x: 608,
@@ -596,7 +553,7 @@ function HbSupplementationDiagram() {
     },
     {
       category: "Step 4",
-      descriptionLines: ["Start to end dates"],
+      descriptionLines: ["App generates dates", "Separate API request"],
       style: "neutral",
       titleLines: ["Generate weekly", "dose schedule"],
       x: 804,
@@ -604,7 +561,7 @@ function HbSupplementationDiagram() {
     },
     {
       category: "Family view",
-      descriptionLines: ["Scheduled doses"],
+      descriptionLines: ["Batch saved", "Verified child access"],
       style: "parent",
       titleLines: ["Parent views", "schedule"],
       x: 1000,
@@ -612,9 +569,17 @@ function HbSupplementationDiagram() {
     },
     {
       category: "School view",
-      descriptionLines: ["Course and doses"],
+      descriptionLines: ["Course and any doses"],
       style: "monitoring",
       titleLines: ["School Admin", "monitors"],
+      x: 804,
+      y: 278,
+    },
+    {
+      category: "Scheduling fails",
+      descriptionLines: ["Dose batch fails to save"],
+      style: "neutral",
+      titleLines: ["Course saved", "without doses"],
       x: 1000,
       y: 278,
     },
@@ -625,6 +590,7 @@ function HbSupplementationDiagram() {
     "M 394 208 C 404 208, 402 208, 412 208",
     "M 590 208 C 600 208, 598 208, 608 208",
     "M 786 208 C 796 208, 794 208, 804 208",
+    "M 786 208 C 798 208, 794 336, 804 336",
     "M 982 208 C 994 208, 990 78, 1000 78",
     "M 982 208 C 994 208, 990 336, 1000 336",
   ];
@@ -635,35 +601,35 @@ function HbSupplementationDiagram() {
 function DoseMonitoringDiagram() {
   const nodes = [
     {
-      category: "Role",
-      descriptionLines: ["Verified child"],
-      style: "parent",
-      titleLines: ["Parent"],
+      category: "Record",
+      descriptionLines: ["Awaiting parent report"],
+      style: "neutral",
+      titleLines: ["Scheduled dose"],
       x: 20,
-      y: 160,
+      y: 162,
     },
     {
-      category: "Action",
-      descriptionLines: ["Parent statement"],
+      category: "Parent action",
+      descriptionLines: ["From child's schedule"],
       style: "parent",
-      titleLines: ["Report scheduled", "dose"],
-      x: 210,
-      y: 160,
+      titleLines: ["Report dose", "as taken"],
+      x: 240,
+      y: 100,
     },
     {
       category: "Record",
-      descriptionLines: ["Status updated"],
+      descriptionLines: ["Status set to taken"],
       style: "neutral",
       titleLines: ["Dose record", "updated"],
-      x: 400,
-      y: 160,
+      x: 460,
+      y: 100,
     },
     {
       category: "Monitoring",
       descriptionLines: ["School-wide view"],
       style: "admin",
       titleLines: ["School Admin", "monitors"],
-      x: 590,
+      x: 680,
       y: 20,
     },
     {
@@ -671,56 +637,55 @@ function DoseMonitoringDiagram() {
       descriptionLines: ["Assigned students"],
       style: "teacher",
       titleLines: ["Teacher", "monitors"],
-      x: 590,
-      y: 160,
+      x: 680,
+      y: 180,
     },
     {
       category: "Follow-up input",
-      descriptionLines: ["Date has passed"],
+      descriptionLines: ["Date has passed", "Still scheduled"],
       style: "neutral",
       titleLines: ["Overdue", "dose"],
-      x: 590,
-      y: 300,
+      x: 460,
+      y: 306,
     },
     {
       category: "School action",
-      descriptionLines: ["Manual review"],
+      descriptionLines: ["Independent of doses"],
       style: "admin",
       titleLines: ["Manually flag", "student"],
-      x: 790,
-      y: 20,
+      x: 680,
+      y: 442,
     },
     {
       category: "School follow-up",
       descriptionLines: ["Overdue or flagged"],
       style: "monitoring",
       titleLines: ["School Admin", "follow-up queue"],
-      x: 790,
-      y: 160,
+      x: 900,
+      y: 306,
     },
     {
       category: "Teacher dashboard",
       descriptionLines: ["Flagged students only"],
       style: "teacher",
       titleLines: ["Teacher flagged-", "student count"],
-      x: 790,
-      y: 300,
+      x: 900,
+      y: 442,
     },
   ];
 
   const connections = [
-    "M 198 218 C 208 218, 210 218, 220 218",
-    "M 388 218 C 398 218, 390 218, 400 218",
-    "M 578 218 C 590 218, 582 78, 590 78",
-    "M 578 218 C 586 218, 582 218, 590 218",
-    "M 578 218 C 590 218, 582 358, 590 358",
-    "M 768 78 C 778 78, 780 78, 790 78",
-    "M 768 358 C 780 358, 778 218, 790 218",
-    "M 879 136 L 879 160",
-    "M 968 78 C 1000 122, 1000 358, 968 358",
+    "M 198 220 C 218 220, 220 158, 240 158",
+    "M 418 158 C 438 158, 440 158, 460 158",
+    "M 638 158 C 658 158, 660 78, 680 78",
+    "M 638 158 C 658 158, 660 238, 680 238",
+    "M 198 220 C 312 220, 346 364, 460 364",
+    "M 638 364 C 752 364, 786 364, 900 364",
+    "M 858 500 C 878 500, 880 364, 900 364",
+    "M 858 500 C 878 500, 880 500, 900 500",
   ];
 
-  return { connections, height: 440, nodes, width: 1120 };
+  return { connections, height: 578, nodes, width: 1100 };
 }
 
 function getDiagramDefinition(chart) {

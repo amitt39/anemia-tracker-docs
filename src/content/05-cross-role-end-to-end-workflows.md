@@ -1,6 +1,6 @@
 # Cross-Role End-to-End Workflows
 
-This is the **master workflow chapter** explaining how the app's three roles interact and how one student's records move from enrollment, to hemoglobin (Hb) measurement, to a tablet course and scheduled doses, to a parent's report, to school follow-up. It documents **actual current implementation**, including incomplete handoffs and failure states. The process is not a built-in multi-role wizard or a clinically automated treatment protocol.
+> **Historical source analysis.** This chapter preserves the original workflow analysis, including implementation notes and verification plans. For the maintained descriptions and diagrams, see [Application Workflow](./workflows.md).
 
 ## 1. At a glance: who does what?
 

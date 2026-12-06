@@ -12,9 +12,13 @@ Authentication confirms who is signing in. Authorization decides what that authe
 
 The client collects credentials and stores the resulting session locally. The backend validates credentials, issues a JWT and applies authorization checks on later requests. A successful login does not automatically grant access to every record: role, account status, school ownership, classroom assignment and verified parent-child relationships still apply.
 
-The application restores saved sessions in this order: School Admin, Teacher, then Parent. The root screen validates each saved token with the backend before redirecting. The role-selection screen has a lighter presence check and may initially route based on a stored token before a protected request confirms it.
+On `/`, the app tries saved sessions in School Admin, Teacher, then Parent order. It opens the dashboard for the first successful API check.
 
 ```mermaid
+---
+config:
+  themeCSS: ".nodeLabel { font-size: 17px !important; font-weight: 700 !important; }"
+---
 flowchart TD
     A["Open app / "] --> B{"Valid saved school token?"}
     B -- Yes --> C["School dashboard"]
@@ -29,19 +33,19 @@ flowchart TD
 
 School Admins register with a school name, email address and password. The backend normalizes the email, validates the input and stores only a bcrypt password hash. Login compares the submitted password with that hash and returns a school-scoped JWT when the credentials are valid.
 
-The client collects and submits the password during registration and login; plaintext passwords are not persistently stored or returned. Password requirements and registration form behavior are covered in the [School Admin Portal guide](./school-admin-portal-guide.md).
+The client collects and submits the password during registration and login. Persistent storage and API responses contain no plaintext password. See the [School Admin Portal guide](./02-school-admin-portal.md) for the registration form and password requirements.
 
 ## Teacher Authentication
 
 Teachers cannot self-register through the public application. A School Admin creates the account for a specific school and can activate or deactivate it. Teacher login uses email and password; an optional School ID resolves cases where the same email exists in more than one school.
 
-The backend accepts a teacher session only when the teacher exists, belongs to the JWT school and is active. Deactivating a teacher therefore blocks later protected requests even if the previously issued JWT has not expired.
+The dedicated Teacher guard checks that the teacher exists, belongs to the JWT school and is active. Deactivation blocks requests through that guard even while an issued token is unexpired. Shared routes have their own checks, described below.
 
 ## Parent Authentication
 
-Parents authenticate with a registered Indian mobile number and a six-digit OTP rather than an email and password. A parent record must be active, but OTP verification alone does not grant access to a child. The parent must also have an active school association and a verified student-parent link before protected child records are returned.
+Parents sign in with a registered Indian mobile number and a six-digit OTP. Verification requires an active parent account and sets the phone-verification timestamp on first success. It returns a parent JWT, while child-record reads apply separate relationship checks.
 
-OTP processing currently works as follows:
+The request endpoint can acknowledge a syntactically valid number even when there is no eligible account. The portal shows the OTP input after this acknowledgement. Only successful verification signs the parent in.
 
 | Control | Behavior |
 | --- | --- |
@@ -52,7 +56,7 @@ OTP processing currently works as follows:
 | Attempts | Five incorrect attempts; exhausted state is removed |
 | Same-phone cooldown | 60 seconds between OTP requests |
 | Rate limits | Five OTP requests per IP per 15 minutes; ten verification requests per IP per five minutes |
-| Delivery | Real SMS delivery is not currently configured; local development uses the configured development OTP mechanism |
+| Development response | With `ALLOW_DEV_OTP=true` outside production, the API includes `otp` for an eligible parent. The Parent Portal does not display or prefill it. See [Testing & Troubleshooting](./09-testing-troubleshooting-and-maintenance.md) for local testing. |
 
 ## JWT & Session Management
 
@@ -64,7 +68,9 @@ After successful authentication, the API issues a JWT containing role-specific i
 | Teacher | `teacher_token`, `teacher_id` and `teacher_school_id` | Teacher identity, school and `is_active` |
 | Parent | `parent_token`, `parent_id` and `parent_phone` | Parent identity and active account status |
 
-All three JWT types expire after seven days. AsyncStorage keeps the role-specific values between launches. On startup, the app validates a stored session with the API before restoring protected content. A `401` response clears the affected local session and sends the user back to the relevant login screen.
+All three JWT types expire after seven days. The home screen checks saved credentials with `GET /schools/me`, `GET /teachers/me` or `GET /parents/me/students`. It retains stored values on a connection error and tries the next saved role. Other validation errors clear that role's saved values. Role selection and some login screens redirect based on token presence, before dashboard requests check the session.
+
+The request wrappers tag a protected `401` as `SESSION_EXPIRED`. The calling screen decides whether to clear storage and redirect, so handling varies by screen. Public `401` responses are treated as credential errors. The School/Parent wrapper substitutes an email-and-password message even for public OTP verification failures.
 
 ```mermaid
 sequenceDiagram
@@ -72,57 +78,56 @@ sequenceDiagram
     participant App as Expo app
     participant API as Express API
     participant DB as PostgreSQL
-    User->>App: Choose role and enter credentials
-    App->>API: POST matching login endpoint
-    API->>DB: Validate account and state
+    User->>App: Choose role and sign in
+    alt School Admin or Teacher
+        App->>API: Submit email and password
+        API->>DB: Look up account and password hash
+    else Parent
+        App->>API: Request phone OTP, then submit code
+        API->>API: Check the process-local OTP challenge
+        API->>DB: Verify active parent and record phone verification
+    end
     DB-->>API: Account record
     API-->>App: JWT and role identity
     App->>App: Save role-specific session
     App->>API: GET protected profile/data + Bearer JWT
     API->>DB: Check role and current account state
-    API-->>App: Authorized resource or 401
+    API-->>App: Resource or route-specific error
 ```
 
-Logout removes the current role's values from AsyncStorage. It is local cleanup, not a general server-side token revocation operation. School password changes and recovery also increment `session_version`, which invalidates earlier school JWTs.
+Logout only clears the current role's values from AsyncStorage for all three roles. School password changes and completed resets separately increment `session_version`, invalidating earlier school JWTs on routes that check it.
 
 ## Password Recovery
 
-School admin password recovery is implemented as a six-digit recovery-code flow using Resend for email delivery. Local development supports using a configured recovery code without sending email. The flow then uses a separate reset authorization:
+School Admin password recovery uses Resend to send a six-digit recovery code. With the development OTP flag enabled outside production, the API generates a code and returns it in the response for the app to prefill, bypassing email delivery.
 
 1. The backend creates a hashed recovery challenge that expires after five minutes and allows up to five incorrect attempts.
 2. Verification creates a one-time reset authorization valid for ten minutes.
 3. Password completion stores a new bcrypt hash, consumes the authorization and increments the school's `session_version`.
 
-In production, the reset authorization is sent through an `HttpOnly`, `SameSite=Strict`, `Secure` cookie. Non-production configurations may return a reset token for local testing. The Resend adapter and recovery endpoints are implemented, but actual email delivery and the complete end-to-end password recovery process remain unverified, including cross-platform cookie behavior.
+Verification sets an `HttpOnly`, `SameSite=Strict` cookie scoped to `/schools/password-reset`. Production adds `Secure` and returns only the expiry in JSON. Outside production the response also includes `reset_token`. Completion accepts the reset cookie or a string `reset_token` in the JSON body. A request for an unknown email returns just the generic message when recovery is configured. A new challenge also returns its ID and expiry.
 
 Changing a password while signed in follows the same hashing and session-version rules and returns a replacement school JWT.
 
 ## Role-Based Authorization
 
-The Express middleware authenticates the bearer token, extracts the role and identity claims, and checks the corresponding account record. Authorization then applies resource-specific rules:
+The common JWT middleware verifies the signature and expiry and extracts identity claims. Dedicated role guards check the account. The route then applies the resource scope shown below.
 
 | Access boundary | Rule |
 | --- | --- |
-| Role permissions | School Admin, Teacher and Parent tokens are not interchangeable |
-| School isolation | School-owned queries are scoped to the authenticated `school_id` |
-| Teacher assignment | Teacher reads and actions are generally limited to active teachers and assigned classrooms |
-| Parent child access | Parent reads require phone verification, an active school association and a verified child link |
-| Record ownership | A valid role does not authorize access to arbitrary student, course or dose IDs |
+| School scope | School-owned records are queried within the authenticated `school_id` |
+| Teacher scope | Dedicated teacher reads and writes for student health records check current classroom assignment |
+| Parent scope | Dedicated child-record reads require a verified phone, active school association and verified child link |
 
 ### Important Notes
 
-> - A phone OTP authenticates the parent identity; it does not independently authorize access to a child's health records.
-> - Teacher classroom restrictions and parent verified-link requirements are intentional access controls, not missing features.
-> - Parent dose reporting and teacher monitoring are separate responsibilities; authentication does not change those role boundaries.
+> Classroom assignment and verified child links are intentional access controls. The shared course and dose routes apply some of these checks differently. See the [route-by-route authorization checks](./07-full-backend-api-reference.md#shared-authorization-checks).
 
 ## Security Controls
 
-- **Password hashing:** bcrypt is used for school and teacher passwords.
-- **JWT validation:** Protected requests verify the signature and expiry, then re-check role and account state.
-- **OTP protection:** Codes are hashed for comparison, expire, limit failed attempts and are rate limited.
-- **Request rate limiting:** Login and OTP request limits reduce repeated credential and code attempts. The counters are process-local.
-- **CORS:** `CORS_ORIGINS` controls permitted browser origins when credentials are used.
-- **Server-side secrets:** `DATABASE_URL`, `JWT_SECRET`, Twilio credentials and Resend credentials stay in backend configuration. The frontend's `EXPO_PUBLIC_API_URL` is a public endpoint value, not a secret.
+- School and teacher passwords use bcrypt. The accounts retain only the password hash.
+- Login, OTP and recovery rate limits are listed in the [Backend API Reference](./07-full-backend-api-reference.md#rate-limits).
+- `CORS_ORIGINS` controls which browser origins may read credentialed responses. Database, JWT signing and delivery-provider credentials stay in backend configuration.
 
 For endpoint contracts and detailed authorization findings, see the [Backend API Reference](./07-full-backend-api-reference.md). Database fields and migration history are documented in [Database & Migrations](./06-database-and-migrations.md).
 
@@ -133,10 +138,9 @@ For endpoint contracts and detailed authorization findings, see the [Backend API
 > - Real SMS-based parent OTP delivery is currently unavailable. Users will not receive an OTP on their mobile phones; local development can use the configured development OTP mechanism.
 > - Pending OTPs, cooldowns and rate-limit counters are stored in process memory. They are lost on restart and are not coordinated across multiple API instances.
 > - There is no refresh-token endpoint. After a seven-day JWT expires, the user must authenticate again.
-> - Logout only clears the local session for School Admin, Teacher and Parent; it does not generally revoke an unexpired JWT. Separately, school password changes and password resets increment `session_version` and invalidate previous school tokens.
+> - Shared course and course-dose reads check teacher activity and school membership but omit classroom assignment. The shared student-dose read also omits teacher activity and parent account activity checks on their respective branches. Parent dose writes check the active parent account, phone and verified child link, and omit the active school association check.
 >
 > **Unverified behavior requiring further testing**
 >
-> - Root session restoration validates saved tokens with the API, but role selection can initially route based on token presence alone. Expired-session behavior should be tested across entry points.
+> - Session handling across entry points and the practical effects of the authorization exceptions need runtime verification.
 > - Actual Resend email delivery and the complete end-to-end school password recovery process, especially cookie-based reset authorization across supported platforms, have not been verified.
-> - Some shared course and dose reads require further authorization review: certain teacher paths check school ownership without consistently checking current classroom assignment, and some parent dose paths may not recheck school-association revocation. These are source-reviewed concerns, not claims of a reproduced exploit.

@@ -1,27 +1,25 @@
 # Application Workflow
 
-These workflows show how School Admins, Teachers, and Parents hand work off through Anemia Tracker. They summarize the current implementation; the role guides contain the detailed screen instructions and [Testing & Troubleshooting](./09-testing-troubleshooting-and-maintenance.md) records incomplete or configuration-dependent behavior.
+These workflows show how School Admins, Teachers, and Parents hand work off through Anemia Tracker. The role guides describe the portal controls, and [Testing & Troubleshooting](./09-testing-troubleshooting-and-maintenance.md) covers configuration and verification.
 
 ## School Setup & Student Enrollment
 
 ```mermaid
 flowchart LR
     admin["School Admin"] --> school["Set up school"]
-    admin --> teacher["Create teacher"]
-    admin --> classroom["Create classroom"]
-    admin --> assign["Assign teacher to classroom"]
-    school --> assign
-    teacher --> assign
+    school --> teacher["Create teacher"]
+    school --> classroom["Create classroom"]
+    teacher --> assign["Assign teacher to classroom"]
     classroom --> assign
-    assign --> student["Enroll students"]
-    student --> access["Teacher access enabled"]
+    classroom --> student["Enroll students with parent phone and relationship, or mark contact unavailable"]
+    assign --> access["Teacher access enabled"]
+    student --> access
 ```
 
 ### Important Notes
 >
-> - The School Admin creates the school structure, teacher accounts, classrooms, assignments, and student records.
-> - Students must be enrolled in a classroom with an assigned teacher before the Teacher can access their records.
-> - A parent phone number is optional during enrollment; when supplied, it can create the parent association and child link used by the parent workflow.
+> - Once the classroom exists, the School Admin can enroll students. The Teacher gains access to those records when assigned to the classroom, whether the assignment is made before or after enrollment.
+> - Enter a valid parent or guardian mobile number and relationship, or select **Parent contact unavailable**. Enter a description if the relationship is **Other**. Enrollment with contact marked unavailable creates only the student record.
 >
 See the [School Admin Portal guide](./02-school-admin-portal.md) for the complete setup process.
 
@@ -29,25 +27,27 @@ See the [School Admin Portal guide](./02-school-admin-portal.md) for the complet
 
 ```mermaid
 flowchart TD
-    admin["School Admin"] --> enroll["Enroll student with parent phone"]
-    enroll --> automatic["Automatic child link"]
+    admin["School Admin"] --> enroll["Enroll student with parent phone and relationship"]
+    enroll --> automatic["Active school association and verified child link"]
     automatic --> otp["Parent verifies phone OTP"]
-    otp --> records["Parent accesses child records"]
+    otp --> records["Parent accesses child records with active account and school association, verified phone and verified child link"]
 
-    admin --> invite["Send school invitation"]
-    invite --> accept["Parent accepts invitation"]
-    accept --> request["Child-link request"]
-    request --> confirm["Parent confirms child link"]
-    confirm --> verify["School Admin verifies link"]
+    admin --> invite["Send pending in-app school invitation"]
+    invite --> accept["Parent signs in by phone and accepts, activating the school association"]
+    accept --> request["Create pending child link through the API only"]
+    request --> confirm["Parent confirms existing pending link"]
+    confirm --> verify["School Admin confirms link to verify it"]
     verify --> records
 ```
 
-There are two access paths: automatic linking during student enrollment, and invitation-based linking through parent confirmation and school verification. The invitation path is shown as the intended handoff, but it is not fully exposed through the current School Admin interface.
+Enrollment with valid parent details creates an active school association and a verified child link. To view the child's records, the parent needs an active account, a verified phone, an active association with the school, and a verified link to that child.
+
+Accepting a school invitation in the Parent Portal activates the school association only. A separate pending child link must exist before the parent can choose **Confirm** and the School Admin can choose **Confirm student link**. These controls act on an existing request.
 
 ### Known Limitations
 >
-> - Real SMS OTP delivery is not currently available. Local development OTP authentication is intended for testing only.
-> - The School Admin interface cannot currently create the pending child-link request required by the invitation-based path.
+> - Real SMS OTP delivery is currently unavailable. Local development supports OTP sign-in for testing.
+> - The API can create a pending child link for a parent with an active school association. The School Admin Portal lacks a control to create that link, so the invitation path is incomplete in the portals. The confirmation sequence remains unverified end to end.
 >
 See the [Parent Portal guide](./04-parent-portal.md) for access checks and parent-facing actions.
 
@@ -56,25 +56,24 @@ See the [Parent Portal guide](./04-parent-portal.md) for access checks and paren
 ```mermaid
 flowchart LR
     teacher["Teacher"] --> hb["Record Hb result"]
-    teacher --> course["Create tablet course"]
-    hb --> reference["Select reference Hb test"]
-    reference --> course
-    course --> schedule["Generate weekly dose schedule"]
-    schedule --> parent["Parent views schedule"]
-    schedule --> admin["School Admin monitors records"]
+    hb --> reference["Select reference Hb test for the same student"]
+    reference --> course["Save tablet course through the API"]
+    course --> schedule["Generate weekly dose schedule in the app and submit it in a separate API request"]
+    course --> admin["School Admin monitors the saved course and any doses"]
+    schedule --> parent["Batch saved: Parent with verified access views schedule"]
+    schedule --> failure["Scheduling fails: course remains without doses"]
 ```
 
-The Teacher records an Hb result first, then separately starts a tablet course using an existing result for the same student. Creating the course starts weekly dose generation; an Hb result does not create a course automatically.
+The Teacher records an Hb result and can later use it to start a tablet course for the same student. Submitting the course form sends a request to save the course. After that succeeds, the app generates weekly dates from the start date through the end date and sends a second request to save the dose batch.
 
 ### Important Notes
 >
-> - Course creation is teacher-initiated and requires a reference Hb test for the same student.
-> - Weekly dose dates are generated from the course start date through its end date.
+> The School Admin can see the saved course even if it has no doses. Parents who meet the child-record access checks can see the schedule once the dose batch is saved.
 >
 ### Known Limitations
 >
-> - Course creation can succeed even when dose scheduling fails, leaving the course without scheduled doses.
-> - Hb results do not provide automatic anemia diagnosis, interpretation, or treatment recommendations.
+> - The app shows a scheduling warning if the dose request fails. If the dose batch fails to save, the course remains without scheduled doses.
+> - Interpretation of Hb results and treatment decisions are outside the app's workflow.
 >
 See the [Teacher Portal guide](./03-teacher-portal.md) for the detailed screening and scheduling workflow.
 
@@ -82,22 +81,21 @@ See the [Teacher Portal guide](./03-teacher-portal.md) for the detailed screenin
 
 ```mermaid
 flowchart LR
-    parent["Parent"] --> report["Report scheduled dose"]
-    report --> record["Dose record updated"]
+    scheduled["Scheduled dose"] --> report["Parent reports dose as taken"]
+    report --> record["Dose record updated to taken"]
     record --> admin["School Admin monitors dose records"]
     record --> teacher["Teacher monitors assigned doses"]
-    record --> overdue["Overdue dose"]
+    scheduled --> overdue["Past date and still scheduled: counted as overdue"]
     overdue --> followup["School Admin follow-up queue"]
-    admin --> flagged["Manually flag student"]
-    flagged --> followup
+    flagged["School Admin manually flags student"] --> followup
     flagged --> teacherCount["Teacher dashboard flagged-student count"]
 ```
 
 ### Important Notes
 >
-> - Parents report consumption, and the resulting dose record appears in the School Admin and Teacher monitoring views.
-> - A reported dose records the parent's statement; it does not independently verify ingestion.
-> - The School Admin follow-up queue can include overdue doses and manually flagged students. The Teacher dashboard's flagged-student count reflects assigned students manually flagged by a School Admin; overdue doses are not included unless the student is also flagged.
+> - A parent's report changes the stored dose status from `scheduled` to `taken`. The monitoring views reflect the parent's statement of consumption.
+> - School reports count a dose as missed when its date has passed and its stored status is still `scheduled`. The follow-up queue includes students with a missed dose, a manual flag, or both.
+> - A School Admin can flag a student independently of their dose history. The Teacher dashboard's flagged-student count uses those manual flags for assigned students.
 >
 ### Known Limitations
 >

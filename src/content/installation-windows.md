@@ -13,10 +13,10 @@ This guide sets up Anemia Tracker on Windows 10 or Windows 11 using PowerShell. 
 
 ## Step 1 — Install Node.js and Git
 
-Install Node.js and Git with WinGet:
+Install Node.js 24 LTS and Git with WinGet:
 
 ```powershell
-winget install --id OpenJS.NodeJS.LTS --exact
+winget install --id OpenJS.NodeJS.24 --exact
 winget install --id Git.Git --exact
 ```
 
@@ -28,11 +28,11 @@ npm -v
 git --version
 ```
 
-Node.js must be version 22.13.0 or newer.
+Check that Node.js is **24.3.0 or later within 24.x**. If you already use Node.js 22 LTS, **22.13.0 or later within 22.x** also works with the pinned dependencies.
 
 ## Step 2 — Install PostgreSQL
 
-Install PostgreSQL 17:
+Install a current patched PostgreSQL 17 release:
 
 ```powershell
 winget install --id PostgreSQL.PostgreSQL.17 --exact
@@ -43,32 +43,32 @@ Use these installer values:
 - Set the PostgreSQL administrator password to `postgres123`.
 - Keep the default port, `5432`.
 
-Verify PostgreSQL:
+Verify the `psql` client:
 
 ```powershell
 & "C:\Program Files\PostgreSQL\17\bin\psql.exe" --version
 ```
 
-If PostgreSQL was installed elsewhere, use its `psql.exe` path in Step 5 and the verification command.
+The schema dump uses `\restrict` and `\unrestrict`, which PostgreSQL 17 added to `psql` in [17.6](https://www.postgresql.org/docs/17/release-17-6.html). Update the client before proceeding if it is older. If PostgreSQL was installed elsewhere, use its `psql.exe` path in this check and Step 5.
 
 ## Step 3 — Clone the repository
 
 ```powershell
 git clone https://github.com/amitt39/anemia-tracker-app.git
 cd anemia-tracker-app
+git switch --detach edd63cc61ac5890bb7d9d915ab0a8f8b83783302
 ```
 
 Run subsequent project commands from this folder unless noted otherwise.
 
 ## Step 4 — Install project dependencies
 
+Install each package from its own lockfile, running these commands from the application repository root:
+
 ```powershell
-npm ci
 npm --prefix anemia-tracker-api ci
 npm --prefix anemia-tracker ci
 ```
-
-The root `npm ci` command assumes the checkout has a root package manifest and lockfile. If it does not, run the two package-specific commands instead.
 
 ## Step 5 — Create the local database and user
 
@@ -208,13 +208,14 @@ Open the URL shown by Expo.
 
 ## Step 13 — Check the backend health endpoint
 
-Check the API health endpoint:
+Check process liveness and database connectivity:
 
 ```powershell
-Invoke-RestMethod http://localhost:3000/health
+Invoke-RestMethod -Uri http://localhost:3000/health
+Invoke-RestMethod -Uri http://localhost:3000/ready
 ```
 
-The API should return a healthy response.
+Both requests should return HTTP `200`. `/health` checks that the API process responds. `/ready` checks the database connection. Use Step 15 to verify an application operation that depends on the installed schema.
 
 ## Step 14 — Run backend tests
 
@@ -226,9 +227,9 @@ Some authentication tests require a dedicated test database and may be skipped w
 
 ## Step 15 — Test the application
 
-1. Open the frontend URL.
-2. If demo data is installed, test a demo login.
-3. Verify frontend, API, and database operations.
+1. Open the frontend URL printed by Expo.
+2. Choose **Register Your School** to create a synthetic school account on the local database, or use **School Admin Login** with a seeded demo school account.
+3. From the dashboard, open **Classroom Directory** and confirm it loads. An empty list is expected for a new school.
 
 ## Important Notes
 

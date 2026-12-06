@@ -205,7 +205,7 @@ function createMarkdownComponents(headingIdsByLine) {
 
       return (
         <code
-          className={`rounded-[4px] bg-[#f6f3ee] px-1.5 py-0.5 text-[0.92em] text-[#59253e] ${className ?? ""}`}
+          className={`[overflow-wrap:anywhere] rounded-[4px] bg-[#f6f3ee] px-1.5 py-0.5 text-[0.92em] text-[#59253e] ${className ?? ""}`}
           {...props}
         >
           {children}

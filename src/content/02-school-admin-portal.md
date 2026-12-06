@@ -1,5 +1,7 @@
 # School Admin Portal
 
+> **Retained source-analysis reference.** For current steps, see the [School Admin Portal guide](./school-admin-portal-guide.md).
+
 This chapter explains the school administrator's *implemented* workspace. It is designed to become a complete documentation-website section, with both a user guide and a source-grounded technical reference. Labels shown in quotation marks are from the application. Where a visible label promises behavior that is not implemented, the difference is called out explicitly.
 
 ## 1. What the School Admin Portal does
