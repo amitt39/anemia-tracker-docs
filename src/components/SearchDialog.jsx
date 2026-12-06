@@ -1,10 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
-import {
-  getSearchResultHref,
-  resolveSearchResult,
-  searchDocumentation,
-} from "../data/documentationSearch.js";
 import { revealInScrollContainer } from "../utils/revealInScrollContainer.js";
 
 const HISTORY_KEY = "anemia-tracker:recent-searches";
@@ -12,11 +7,11 @@ const HISTORY_LIMIT = 8;
 const DIALOG_ID = "documentation-search-dialog";
 const RESULTS_ID = "documentation-search-results";
 
-function readRecentResults() {
+function readRecentHrefs() {
   try {
     const saved = JSON.parse(localStorage.getItem(HISTORY_KEY));
     return Array.isArray(saved)
-      ? [...new Set(saved)].map(resolveSearchResult).filter(Boolean).slice(0, HISTORY_LIMIT)
+      ? [...new Set(saved.filter((href) => typeof href === "string"))].slice(0, HISTORY_LIMIT)
       : [];
   } catch {
     return [];
@@ -80,14 +75,56 @@ export default function SearchDialog({ onNavigate }) {
   const inputRef = useRef(null);
   const resultsViewportRef = useRef(null);
   const backdropPressedRef = useRef(false);
+  const searchLoadPromiseRef = useRef(null);
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
-  const [recentResults, setRecentResults] = useState(readRecentResults);
+  const [recentHrefs, setRecentHrefs] = useState(readRecentHrefs);
+  const [searchApi, setSearchApi] = useState(null);
+  const [searchLoadStatus, setSearchLoadStatus] = useState("idle");
   const isHistory = query.trim() === "";
-  const searchResults = useMemo(() => searchDocumentation(query), [query]);
+  const recentResults = useMemo(
+    () =>
+      searchApi
+        ? recentHrefs.map(searchApi.resolveSearchResult).filter(Boolean)
+        : [],
+    [recentHrefs, searchApi],
+  );
+  const searchResults = useMemo(
+    () => searchApi?.searchDocumentation(query) ?? [],
+    [query, searchApi],
+  );
   const results = isHistory ? recentResults : searchResults;
   const highlightPattern = useMemo(() => createHighlightPattern(query), [query]);
+
+  const loadSearchIndex = useCallback(() => {
+    if (searchApi) {
+      return Promise.resolve(searchApi);
+    }
+
+    if (searchLoadPromiseRef.current) {
+      return searchLoadPromiseRef.current;
+    }
+
+    setSearchLoadStatus("loading");
+    const loadPromise = import("../data/documentationSearch.js")
+      .then(async (module) => {
+        await module.loadSearchDocuments();
+        setSearchApi(module);
+        setSearchLoadStatus("ready");
+        return module;
+      })
+      .catch(() => {
+        setSearchLoadStatus("error");
+        return null;
+      })
+      .finally(() => {
+        searchLoadPromiseRef.current = null;
+      });
+
+    searchLoadPromiseRef.current = loadPromise;
+    return loadPromise;
+  }, [searchApi]);
 
   const openDialog = useCallback(() => {
     const dialog = dialogRef.current;
@@ -96,7 +133,8 @@ export default function SearchDialog({ onNavigate }) {
       resultsViewportRef.current.scrollTop = 0;
     }
     inputRef.current.focus({ preventScroll: true });
-  }, []);
+    void loadSearchIndex();
+  }, [loadSearchIndex]);
 
   useEffect(() => {
     function handleShortcut(event) {
@@ -125,19 +163,28 @@ export default function SearchDialog({ onNavigate }) {
   }
 
   function saveHistory(nextResults) {
-    setRecentResults(nextResults);
+    if (!searchApi) {
+      return;
+    }
+
+    const nextHrefs = nextResults.map(searchApi.getSearchResultHref);
+    setRecentHrefs(nextHrefs);
     try {
-      localStorage.setItem(HISTORY_KEY, JSON.stringify(nextResults.map(getSearchResultHref)));
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(nextHrefs));
     } catch {
       // History remains available for the current session if storage is blocked.
     }
   }
 
   function selectResult(result) {
-    const href = getSearchResultHref(result);
+    if (!searchApi) {
+      return;
+    }
+
+    const href = searchApi.getSearchResultHref(result);
     saveHistory([
       result,
-      ...recentResults.filter((recent) => getSearchResultHref(recent) !== href),
+      ...recentResults.filter((recent) => searchApi.getSearchResultHref(recent) !== href),
     ].slice(0, HISTORY_LIMIT));
     closeDialog();
     onNavigate?.();
@@ -145,7 +192,9 @@ export default function SearchDialog({ onNavigate }) {
   }
 
   function removeRecentResult(href) {
-    const nextResults = recentResults.filter((recent) => getSearchResultHref(recent) !== href);
+    const nextResults = recentResults.filter(
+      (recent) => searchApi.getSearchResultHref(recent) !== href,
+    );
     saveHistory(nextResults);
     setActiveIndex((index) => Math.min(index, Math.max(0, nextResults.length - 1)));
     inputRef.current.focus({ preventScroll: true });
@@ -254,7 +303,7 @@ export default function SearchDialog({ onNavigate }) {
             {results.length > 0 ? (
               <div aria-label={isHistory ? "Recent searches" : "Search results"} id={RESULTS_ID} role="grid">
                 {results.map((result, index) => {
-                  const href = getSearchResultHref(result);
+                  const href = searchApi.getSearchResultHref(result);
                   const isActive = index === activeIndex;
                   const pattern = !isHistory && result.matchedTerms
                     ? createHighlightPattern(result.matchedTerms.join(" "))
@@ -310,9 +359,13 @@ export default function SearchDialog({ onNavigate }) {
                 className={"px-3 py-5 text-sm text-[#514348] wrap-anywhere" + (isHistory ? " text-center" : "")}
                 role="status"
               >
-                {isHistory
-                  ? "No recent searches"
-                  : <>No documentation results for “{query.trim()}”.</>}
+                {searchLoadStatus === "loading" || searchLoadStatus === "idle"
+                  ? "Loading documentation search…"
+                  : searchLoadStatus === "error"
+                    ? "Search could not load. Close and reopen the dialog to retry."
+                    : isHistory
+                      ? "No recent searches"
+                      : <>No documentation results for “{query.trim()}”.</>}
               </p>
             )}
           </div>

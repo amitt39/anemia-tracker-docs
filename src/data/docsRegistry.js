@@ -1,31 +1,30 @@
-import authenticationMarkdown from "../content/01-authentication-and-role-selection.md?raw";
-import featuresAndRolesMarkdown from "../content/features-and-roles.md?raw";
-import installationLinuxMarkdown from "../content/installation-linux.md?raw";
-import installationMarkdown from "../content/installation.md?raw";
-import installationWindowsMarkdown from "../content/installation-windows.md?raw";
-import schoolAdminMarkdown from "../content/school-admin-portal-guide.md?raw";
-import teacherMarkdown from "../content/teacher-portal-guide.md?raw";
-import parentMarkdown from "../content/parent-portal-guide.md?raw";
-import workflowsMarkdown from "../content/workflows.md?raw";
-import databaseMarkdown from "../content/06-database-and-migrations.md?raw";
-import apiMarkdown from "../content/07-full-backend-api-reference.md?raw";
-import architectureMarkdown from "../content/08-architecture-local-setup-and-deployment.md?raw";
-import testingMarkdown from "../content/09-testing-troubleshooting-and-maintenance.md?raw";
-import deploymentMarkdown from "../content/deployment.md?raw";
-
 export const docsRegistry = {
-  "/features-and-roles": featuresAndRolesMarkdown,
-  "/installation": installationMarkdown,
-  "/installation/windows": installationWindowsMarkdown,
-  "/installation/linux": installationLinuxMarkdown,
-  "/authentication": authenticationMarkdown,
-  "/school-admin": schoolAdminMarkdown,
-  "/teacher": teacherMarkdown,
-  "/parent": parentMarkdown,
-  "/workflows": workflowsMarkdown,
-  "/database": databaseMarkdown,
-  "/api": apiMarkdown,
-  "/architecture": architectureMarkdown,
-  "/deployment": deploymentMarkdown,
-  "/testing": testingMarkdown,
+  "/features-and-roles": () =>
+    import("../content/features-and-roles.md?raw").then((module) => module.default),
+  "/installation": () =>
+    import("../content/installation.md?raw").then((module) => module.default),
+  "/installation/windows": () =>
+    import("../content/installation-windows.md?raw").then((module) => module.default),
+  "/installation/linux": () =>
+    import("../content/installation-linux.md?raw").then((module) => module.default),
+  "/authentication": () =>
+    import("../content/01-authentication-and-role-selection.md?raw").then((module) => module.default),
+  "/school-admin": () =>
+    import("../content/school-admin-portal-guide.md?raw").then((module) => module.default),
+  "/teacher": () =>
+    import("../content/teacher-portal-guide.md?raw").then((module) => module.default),
+  "/parent": () =>
+    import("../content/parent-portal-guide.md?raw").then((module) => module.default),
+  "/workflows": () =>
+    import("../content/workflows.md?raw").then((module) => module.default),
+  "/database": () =>
+    import("../content/06-database-and-migrations.md?raw").then((module) => module.default),
+  "/api": () =>
+    import("../content/07-full-backend-api-reference.md?raw").then((module) => module.default),
+  "/architecture": () =>
+    import("../content/08-architecture-local-setup-and-deployment.md?raw").then((module) => module.default),
+  "/deployment": () =>
+    import("../content/deployment.md?raw").then((module) => module.default),
+  "/testing": () =>
+    import("../content/09-testing-troubleshooting-and-maintenance.md?raw").then((module) => module.default),
 };

@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import Breadcrumb from "../components/Breadcrumb.jsx";
 import MarkdownRenderer from "../components/MarkdownRenderer.jsx";
+import PageNavigation from "../components/PageNavigation.jsx";
 import TableOfContents from "../components/TableOfContents.jsx";
 import { extractTableOfContents } from "../utils/markdownHeadings.js";
 
@@ -13,6 +14,7 @@ export default function DocumentationPage({ content }) {
         <article className="min-w-0">
           <Breadcrumb />
           <MarkdownRenderer content={content} />
+          <PageNavigation />
         </article>
         <TableOfContents headings={headings} />
       </div>

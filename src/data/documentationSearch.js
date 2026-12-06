@@ -1,4 +1,3 @@
-import introductionMarkdown from "../content/introduction.md?raw";
 import { docsRegistry } from "./docsRegistry.js";
 import { navigationGroups } from "./navigation.js";
 import { extractHeadings } from "../utils/markdownHeadings.js";
@@ -81,15 +80,8 @@ function getSearchSections(content, headings) {
   return sections;
 }
 
-function createSearchDocuments() {
+function createSearchDocuments(documents) {
   const pageLabels = getPageLabels();
-  const documents = [
-    { path: "/", content: introductionMarkdown },
-    ...Object.entries(docsRegistry).map(([path, content]) => ({
-      path,
-      content,
-    })),
-  ];
 
   return documents.map(({ path, content }) => {
     const headings = extractHeadings(content);
@@ -106,7 +98,39 @@ function createSearchDocuments() {
   });
 }
 
-const searchDocuments = createSearchDocuments();
+let searchDocuments = null;
+let searchDocumentsPromise = null;
+
+export function loadSearchDocuments() {
+  if (searchDocuments) {
+    return Promise.resolve(searchDocuments);
+  }
+
+  if (!searchDocumentsPromise) {
+    const documentImports = [
+      import("../content/introduction.md?raw").then((module) => ({
+        path: "/",
+        content: module.default,
+      })),
+      ...Object.entries(docsRegistry).map(async ([path, loadContent]) => ({
+        path,
+        content: await loadContent(),
+      })),
+    ];
+
+    searchDocumentsPromise = Promise.all(documentImports)
+      .then((documents) => {
+        searchDocuments = createSearchDocuments(documents);
+        return searchDocuments;
+      })
+      .catch((error) => {
+        searchDocumentsPromise = null;
+        throw error;
+      });
+  }
+
+  return searchDocumentsPromise;
+}
 
 export function getSearchResultHref({ path, headingId }) {
   return headingId ? `${path}#${headingId}` : path;
@@ -118,7 +142,7 @@ export function resolveSearchResult(href) {
   }
 
   const [path, headingId = null] = href.split("#");
-  const document = searchDocuments.find((entry) => entry.path === path);
+  const document = searchDocuments?.find((entry) => entry.path === path);
   const section = document?.sections.find((entry) => entry.headingId === headingId);
   if (!document || href !== getSearchResultHref({ path, headingId }) || (headingId && !section)) {
     return null;
@@ -289,6 +313,10 @@ function collectSearchResults(query, terms, allowTypos) {
 }
 
 export function searchDocumentation(query, limit = 12) {
+  if (!searchDocuments) {
+    return [];
+  }
+
   const normalizedQuery = normalizeQuery(query);
   const terms = getQueryTerms(normalizedQuery);
   if (!terms.length) {

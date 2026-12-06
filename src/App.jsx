@@ -1,4 +1,5 @@
-import { Link, Navigate, Route, Routes } from "react-router";
+import { lazy, Suspense, useLayoutEffect, useRef } from "react";
+import { Link, Navigate, Route, Routes, useLocation } from "react-router";
 import introductionMarkdown from "./content/introduction.md?raw";
 import { docsRegistry } from "./data/docsRegistry.js";
 import { navigationGroups } from "./data/navigation.js";
@@ -10,6 +11,61 @@ const navigationItems = navigationGroups.flatMap((group) => group.items);
 const placeholderItems = navigationItems.filter(
   (item) => item.path !== "/" && !docsRegistry[item.path],
 );
+const documentationPages = Object.fromEntries(
+  Object.entries(docsRegistry).map(([path, loadContent]) => [
+    path,
+    lazy(async () => {
+      const content = await loadContent();
+
+      return {
+        default: function RouteDocumentationPage() {
+          return <LoadedDocumentationPage content={content} />;
+        },
+      };
+    }),
+  ]),
+);
+
+function DocumentationLoading() {
+  return (
+    <div
+      aria-live="polite"
+      className="min-h-48 text-sm leading-7 text-[#514348]"
+      role="status"
+    >
+      Loading documentation…
+    </div>
+  );
+}
+
+function LoadedDocumentationPage({ content }) {
+  const location = useLocation();
+  const initialHash = useRef(location.hash);
+
+  useLayoutEffect(() => {
+    if (!initialHash.current) {
+      return undefined;
+    }
+
+    let targetId = initialHash.current.slice(1);
+    try {
+      targetId = decodeURIComponent(targetId);
+    } catch {
+      // Keep the raw fragment if it is malformed percent-encoding.
+    }
+
+    const frameId = window.requestAnimationFrame(() => {
+      document.getElementById(targetId)?.scrollIntoView({
+        behavior: "instant",
+        block: "start",
+      });
+    });
+
+    return () => window.cancelAnimationFrame(frameId);
+  }, []);
+
+  return <DocumentationPage content={content} />;
+}
 
 function NotFoundPage() {
   return (
@@ -64,11 +120,15 @@ function App() {
           element={<Navigate replace to="/testing" />}
         />
 
-        {Object.entries(docsRegistry).map(([path, content]) => (
+        {Object.entries(documentationPages).map(([path, Page]) => (
           <Route
             key={path}
             path={path}
-            element={<DocumentationPage content={content} />}
+            element={
+              <Suspense fallback={<DocumentationLoading />}>
+                <Page />
+              </Suspense>
+            }
           />
         ))}
 
