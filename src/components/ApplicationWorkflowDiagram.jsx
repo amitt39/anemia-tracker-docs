@@ -266,7 +266,6 @@ function SetupConnectorLayer({ definition }) {
           strokeLinecap="round"
           strokeOpacity="0.4"
           strokeWidth={DIAGRAM_TOKENS.connector.width}
-          vectorEffect="non-scaling-stroke"
         />
       ))}
       {!prefersReducedMotion
@@ -296,6 +295,7 @@ function SetupWorkflowDiagram({ definition }) {
     <DiagramFrame
       className="application-workflow-diagram"
       label="School setup and student enrollment workflow diagram"
+      scaleFloor={0.76}
     >
       <div
         style={{
@@ -332,7 +332,6 @@ function WorkflowConnection({
         stroke={DIAGRAM_TOKENS.colors.connector}
         strokeLinecap="round"
         strokeWidth={DIAGRAM_TOKENS.connector.width}
-        vectorEffect="non-scaling-stroke"
       />
       {!prefersReducedMotion ? (
         <circle
@@ -741,6 +740,7 @@ function ApplicationWorkflowDiagram({ chart }) {
     <DiagramFrame
       className="application-workflow-diagram"
       label="Application workflow diagram"
+      scaleFloor={0.86}
     >
       <svg
         aria-labelledby={`${titleId} ${descriptionId}`}

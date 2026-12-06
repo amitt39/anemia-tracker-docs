@@ -54,6 +54,7 @@ function getInitialOpenItems(pathname) {
 }
 
 function SidebarItem({
+  onItemNavigate,
   item,
   onNavigate,
   openItems,
@@ -72,7 +73,10 @@ function SidebarItem({
       >
         <NavLink
           end={item.path === "/" || hasChildren}
-          onClick={onNavigate}
+          onClick={() => {
+            onItemNavigate(item.path);
+            onNavigate?.();
+          }}
           to={item.path}
           className={({ isActive }) =>
             isActive
@@ -111,6 +115,7 @@ function SidebarItem({
             <SidebarItem
               item={child}
               key={child.path}
+              onItemNavigate={onItemNavigate}
               onNavigate={onNavigate}
               openItems={openItems}
               pathname={pathname}
@@ -205,6 +210,17 @@ export default function Sidebar({ isCollapsed, onNavigate, searchNavigationKey }
     });
   }
 
+  function openAncestorsForPath(targetPath) {
+    const ancestors = getInitialOpenItems(targetPath);
+    setOpenItemsByPath((currentItemsByPath) => ({
+      ...currentItemsByPath,
+      [targetPath]: {
+        ...currentItemsByPath[targetPath],
+        ...ancestors,
+      },
+    }));
+  }
+
   return (
     <nav
       aria-label="Documentation navigation"
@@ -230,6 +246,7 @@ export default function Sidebar({ isCollapsed, onNavigate, searchNavigationKey }
                 <SidebarItem
                   item={item}
                   key={item.path}
+                  onItemNavigate={openAncestorsForPath}
                   onNavigate={onNavigate}
                   openItems={openItems}
                   pathname={pathname}

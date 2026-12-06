@@ -1,6 +1,7 @@
 import { docsRegistry } from "./docsRegistry.js";
 import { navigationGroups } from "./navigation.js";
 import { extractHeadings } from "../utils/markdownHeadings.js";
+import { resolveLegacyDocumentationHref } from "../utils/legacyDocumentationLinks.js";
 
 function flattenNavigationItems(items, labels) {
   items.forEach((item) => {
@@ -141,10 +142,11 @@ export function resolveSearchResult(href) {
     return null;
   }
 
-  const [path, headingId = null] = href.split("#");
+  const resolvedHref = resolveLegacyDocumentationHref(href);
+  const [path, headingId = null] = resolvedHref.split("#");
   const document = searchDocuments?.find((entry) => entry.path === path);
   const section = document?.sections.find((entry) => entry.headingId === headingId);
-  if (!document || href !== getSearchResultHref({ path, headingId }) || (headingId && !section)) {
+  if (!document || resolvedHref !== getSearchResultHref({ path, headingId }) || (headingId && !section)) {
     return null;
   }
 

@@ -12,6 +12,27 @@ import {
   normalizeHeadingText,
 } from "../utils/markdownHeadings.js";
 
+function findFirstTableRow(children) {
+  for (const child of Children.toArray(children)) {
+    if (!isValidElement(child)) {
+      continue;
+    }
+
+    const typeName =
+      typeof child.type === "string" ? child.type : child.type?.name;
+    if (typeName === "tr") {
+      return child;
+    }
+
+    const nestedRow = findFirstTableRow(child.props?.children);
+    if (nestedRow) {
+      return nestedRow;
+    }
+  }
+
+  return null;
+}
+
 function containsRenderedDiagram(node) {
   if (!isValidElement(node)) {
     return false;
@@ -155,23 +176,36 @@ function createMarkdownComponents(headingIdsByLine) {
         {children}
       </blockquote>
     ),
-    table: ({ children }) => (
-      <div className="my-6 w-full max-w-full overflow-x-auto rounded-[10px] border border-[#d5c2c7]">
-        <table className="w-max min-w-full border-collapse text-left text-sm text-[#1c1c19]">
-          {children}
-        </table>
-      </div>
-    ),
+    table: ({ children }) => {
+      const firstRow = findFirstTableRow(children);
+      const columnCount = Children.count(firstRow?.props?.children);
+      const needsHorizontalScroll = columnCount >= 4;
+
+      return (
+        <div className="my-6 w-full max-w-full overflow-x-auto overscroll-x-contain rounded-[10px] border border-[#d5c2c7]">
+          <table
+            className="w-full table-auto border-collapse text-left text-xs text-[#1c1c19] sm:w-max sm:min-w-full sm:text-sm"
+            style={
+              needsHorizontalScroll
+                ? { minWidth: "max(100%, 560px)" }
+                : undefined
+            }
+          >
+            {children}
+          </table>
+        </div>
+      );
+    },
     thead: ({ children }) => (
       <thead className="bg-[#f6f3ee] text-[#59253e]">{children}</thead>
     ),
     th: ({ children }) => (
-      <th className="whitespace-normal break-words [overflow-wrap:anywhere] border-b border-[#d5c2c7] px-4 py-3 font-semibold">
+      <th className="whitespace-normal break-words [overflow-wrap:anywhere] border-b border-[#d5c2c7] px-2.5 py-2 font-semibold sm:px-4 sm:py-3">
         {children}
       </th>
     ),
     td: ({ children }) => (
-      <td className="whitespace-normal break-words [overflow-wrap:anywhere] border-b border-[#d5c2c7] px-4 py-3 align-top">
+      <td className="whitespace-normal break-words [overflow-wrap:anywhere] border-b border-[#d5c2c7] px-2.5 py-2 align-top sm:px-4 sm:py-3">
         {children}
       </td>
     ),

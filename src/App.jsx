@@ -6,6 +6,7 @@ import { navigationGroups } from "./data/navigation.js";
 import DocsLayout from "./layouts/DocsLayout.jsx";
 import DocumentationPage from "./pages/DocumentationPage.jsx";
 import PlaceholderPage from "./pages/PlaceholderPage.jsx";
+import { getLegacySectionRedirect } from "./utils/legacyDocumentationLinks.js";
 
 const navigationItems = navigationGroups.flatMap((group) => group.items);
 const placeholderItems = navigationItems.filter(
@@ -19,7 +20,17 @@ const documentationPages = Object.fromEntries(
 
       return {
         default: function RouteDocumentationPage() {
-          return <LoadedDocumentationPage content={content} />;
+          const location = useLocation();
+          const legacyTarget = getLegacySectionRedirect(
+            location.pathname,
+            location.hash,
+          );
+
+          return legacyTarget ? (
+            <Navigate replace to={legacyTarget} />
+          ) : (
+            <LoadedDocumentationPage content={content} />
+          );
         },
       };
     }),

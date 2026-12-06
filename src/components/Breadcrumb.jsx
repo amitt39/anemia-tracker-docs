@@ -1,27 +1,31 @@
 import { Link, useLocation } from "react-router";
 import { navigationGroups } from "../data/navigation.js";
 
+function findItemTrail(items, pathname, ancestors = []) {
+  for (const item of items) {
+    if (item.path === pathname) return [...ancestors, item];
+    const nestedTrail = findItemTrail(
+      item.children ?? [],
+      pathname,
+      [...ancestors, item],
+    );
+    if (nestedTrail) return nestedTrail;
+  }
+  return null;
+}
+
 function findBreadcrumbItems(pathname) {
   for (const group of navigationGroups) {
-    for (const item of group.items) {
-      if (item.path === pathname) {
-        return [
-          { label: group.title },
-          { label: item.label, current: true },
-        ];
-      }
-
-      const child = item.children?.find(
-        (nestedItem) => nestedItem.path === pathname,
-      );
-
-      if (child) {
-        return [
-          { label: group.title },
-          { label: item.label, path: item.path },
-          { label: child.label, current: true },
-        ];
-      }
+    const trail = findItemTrail(group.items, pathname);
+    if (trail) {
+      return [
+        { label: group.title },
+        ...trail.map((item, index) => ({
+          label: item.label,
+          path: index < trail.length - 1 ? item.path : undefined,
+          current: index === trail.length - 1,
+        })),
+      ];
     }
   }
 

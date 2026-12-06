@@ -136,6 +136,10 @@ body {
   scrollbar-color: #b29aa4 var(--diagram-canvas);
 }
 
+.diagram-viewport > :first-child {
+  zoom: 1;
+}
+
 .diagram-viewport > svg,
 .diagram-viewport > div > svg {
   display: block;
@@ -293,7 +297,6 @@ body {
   fill: none !important;
   stroke: var(--diagram-connector) !important;
   stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
 }
 
 .diagram-mermaid .diagram-connector-base {
