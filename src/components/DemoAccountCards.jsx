@@ -61,6 +61,15 @@ function CopyField({ label, value }) {
   );
 }
 
+function accountFields(account) {
+  return [
+    account.email && { label: "Email", value: account.email },
+    account.password && { label: "Password", value: account.password },
+    account.phone_number && { label: "Phone", value: account.phone_number },
+    account.otp && { label: "Demo OTP", value: account.otp },
+  ].filter(Boolean);
+}
+
 export default function DemoAccountCards({ accounts }) {
   if (!Array.isArray(accounts) || accounts.length === 0) {
     return null;
@@ -77,8 +86,9 @@ export default function DemoAccountCards({ accounts }) {
             {account.role}
           </h3>
           <div className="space-y-2">
-            <CopyField label="Email" value={account.email} />
-            <CopyField label="Password" value={account.password} />
+            {accountFields(account).map((field) => (
+              <CopyField key={field.label} label={field.label} value={field.value} />
+            ))}
           </div>
         </section>
       ))}

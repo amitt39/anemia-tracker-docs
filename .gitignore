@@ -31,4 +31,6 @@ dist-ssr
 # Test reports
 coverage/
 playwright-report/
-test-results/
+test-results//src/content/
+
+/src/content/

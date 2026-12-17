@@ -1,6 +1,6 @@
 # Anemia Tracker documentation
 
-This repository contains the Anemia Tracker documentation website. See the separate [Anemia Tracker application repository](https://github.com/amitt39/anemia-tracker-app/tree/edd63cc61ac5890bb7d9d915ab0a8f8b83783302) for the application source reviewed for local setup.
+This repository contains the Anemia Tracker documentation website. See the separate [Anemia Tracker application repository](https://github.com/amitt39/anemia-tracker-app/tree/0a9854f24205b8af7c056a1199b117b33c33abe2) for the application source reviewed for local setup.
 
 ## Run the documentation site
 
