@@ -34,3 +34,5 @@ playwright-report/
 test-results//src/content/
 
 /src/content/
+.vercel
+.env*
